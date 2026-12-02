@@ -7,8 +7,8 @@ import {
   type Vector,
 } from "./stickers";
 
-const corners = ["URF", "UFL", "ULB", "UBR", "DFR", "DLF", "DBL", "DRB"];
-const edges = [
+export const corners = ["URF", "UFL", "ULB", "UBR", "DFR", "DLF", "DBL", "DRB"];
+export const edges = [
   "UR",
   "UF",
   "UL",
@@ -85,6 +85,26 @@ const opposite: Record<Face, Face> = {
   B: "F",
 };
 
+export function colorFrame(size: Size, stickers: string): Face[] {
+  let frame: Face[];
+  if (size === 3) {
+    frame = faces.map((_, i) => stickers[9 * i + 4] as Face);
+    if (new Set(frame).size !== 6)
+      throw new InvalidCube(
+        "Each center must have a different color. Check the center stickers.",
+      );
+  } else {
+    // The D/B/L corner stays in place under all nine pocket-search moves.
+    const [d, b, l] = cornerSlots[2][6].map((i) => stickers[i] as Face);
+    frame = [opposite[d], opposite[l], opposite[b], d, l, b];
+    if (new Set(frame).size !== 6)
+      throw new InvalidCube(
+        "Check the down-back-left corner. It must contain three adjacent colors.",
+      );
+  }
+  return frame;
+}
+
 export function decode(size: Size, stickers: string): Pieces {
   const area = size * size;
   if (stickers.length !== 6 * area)
@@ -99,25 +119,11 @@ export function decode(size: Size, stickers: string): Pieces {
       `Each color needs ${area} stickers. Check your color counts.`,
     );
 
-  let frame: string[];
-  if (size === 3) {
-    frame = faces.map((_, i) => stickers[area * i + 4]);
-    if (new Set(frame).size !== 6)
-      throw new InvalidCube(
-        "Each center must have a different color. Check the center stickers.",
-      );
-  } else {
-    // The D/B/L corner stays in place under all nine pocket-search moves.
-    const [d, b, l] = cornerSlots[2][6].map((i) => stickers[i] as Face);
-    frame = [opposite[d], opposite[l], opposite[b], d, l, b];
-    if (new Set(frame).size !== 6)
-      throw new InvalidCube(
-        "Check the down-back-left corner. It must contain three adjacent colors.",
-      );
-  }
-  const normalized = Array.from(stickers, (s) => faces[frame.indexOf(s)]).join(
-    "",
-  );
+  const frame = colorFrame(size, stickers);
+  const normalized = Array.from(
+    stickers,
+    (s) => faces[frame.indexOf(s as Face)],
+  ).join("");
   const { permutation: cp, orientation: co } = decodeGroups(
     normalized,
     cornerSlots[size],
