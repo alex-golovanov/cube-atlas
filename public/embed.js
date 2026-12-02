@@ -13,6 +13,8 @@ export function embedCube(container, address) {
   url.searchParams.set("theme", choice());
   const frame = document.createElement("iframe");
   frame.title = "Interactive cube solver";
+  frame.allow = "fullscreen";
+  frame.allowFullscreen = true;
   frame.style.cssText = "width:100%;height:850px;border:0;display:block";
   frame.src = url.href;
   function notify() {

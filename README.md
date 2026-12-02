@@ -28,6 +28,14 @@ bun run dev
 
 Open the [3×3 demo](http://127.0.0.1:4328/) or the [Pocket Cube demo](http://127.0.0.1:4328/?size=2). Both open with a five-move example. Press **Next** to see the first turn, **Previous** to undo it or **Play** to follow the sequence. Select any move to replay it. Drag the cube to look around, or focus it and use the arrow keys.
 
+## Learn the method
+
+Select **Guide** at any point to learn from the cube currently on screen. The [3×3 guide](http://127.0.0.1:4328/?mode=guide) teaches the bottom cross, first layer, middle edges and last layer in seven stages. The [Pocket Cube guide](http://127.0.0.1:4328/?size=2&mode=guide) teaches three corner stages. Both work with your own sticker entry.
+
+Each stage explains what to look for and how to recognize success. Step through its turns or press **Play**, which pauses at the end of the stage. Compare your cube with the checkpoint, then select **Next stage**. Use the stage menu to revisit an example. Switching back to **Solver** restores your previous move.
+
+On a tablet, select **Full screen** in either mode and rotate the device to suit your grip. **Exit full screen** returns to the page at the same move. When native full screen is unavailable, the player expands to its browser viewport. Inside an embed, that fallback fills the frame.
+
 ## Solve the cube in your hands
 
 1. **Enter your stickers.** Choose the cube size and select **My cube**. Pick a color and paint the matching squares. Read each face from left to right, top to bottom. Keep Up above each side face. When reading Up, put Back at the top. When reading Down, put Front at the top.
@@ -60,6 +68,8 @@ Run `bun run build` and serve the contents of `dist/` together over HTTP(S). All
   title="Cube Atlas interactive solver"
   src="/demos/cube-atlas/"
   loading="lazy"
+  allow="fullscreen"
+  allowfullscreen
   style="width: 100%; height: 850px; border: 0"
 ></iframe>
 ```
@@ -97,9 +107,10 @@ Start the local demo. Set `PLAYWRIGHT_CORE_PATH` to an existing Playwright Core 
 ```sh
 bun tests/browser/entry.ts
 bun tests/browser/playback.ts
+bun tests/browser/guide.ts
 ```
 
-The entry check exercises painting, pasting, solving and renderer fallback. The playback check measures the actual sticker angle against the highlight and progress bar in both directions. The default engine is Chromium. Set `CUBE_BROWSER=webkit` to use WebKit, or `CUBE_DEMO_URL` to check a different loopback address.
+The entry check exercises painting, pasting, solving and renderer fallback. The playback check measures the actual sticker angle against the highlight and progress bar in both directions. The guide check covers lesson checkpoints, mode switching and tablet full-screen controls. The default engine is Chromium. Set `CUBE_BROWSER=webkit` to use WebKit, or `CUBE_DEMO_URL` to check a different loopback address.
 
 </details>
 

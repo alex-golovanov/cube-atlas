@@ -13,6 +13,7 @@ const paths = {
   book: "M3 4h6l3 2 3-2h6v15h-6l-3 2-3-2H3zM12 6v15",
   close: "M5 5l14 14m0-14L5 19",
   orbit: "M3 14c1-5 13-9 17-6s-1 7-6 9M6 17c0-3 1-4 3-6M3 14l1 5 5-2",
+  expand: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
 };
 function Icon({ name }: { name: keyof typeof paths }) {
   return (
@@ -57,17 +58,39 @@ function Masthead() {
               2×2
             </Button>
           </ButtonGroup>
-          <Button id="guide-open" variant="ghost" aria-label="Move guide">
+          <Button
+            id="guide-open"
+            variant="ghost"
+            aria-label="Move notation"
+            title="Move notation"
+          >
             <Icon name="book" />
-            <span>Move guide</span>
+            <span>Notation</span>
+          </Button>
+          <Button
+            id="fullscreen"
+            variant="ghost"
+            aria-label="Full screen"
+            title="Full screen"
+          >
+            <Icon name="expand" />
+            <span>Full screen</span>
           </Button>
         </div>
       </header>
       <div className="toolbar">
-        <span className="source" id="source-name">
-          Example
-        </span>
-        <div>
+        <ButtonGroup className="modes" aria-label="Player mode">
+          <Button id="solver-mode" variant="toggle" aria-pressed="true">
+            Solver
+          </Button>
+          <Button id="learn-mode" variant="toggle" aria-pressed="false">
+            Guide
+          </Button>
+        </ButtonGroup>
+        <div id="solver-actions">
+          <span className="source" id="source-name">
+            Example
+          </span>
           <Button id="new-example" variant="ghost">
             <Icon name="shuffle" />
             Scramble
@@ -78,6 +101,9 @@ function Masthead() {
           </Button>
         </div>
       </div>
+      <p className="screen-notice" id="screen-notice" role="status" hidden>
+        Expanded to the available browser area.
+      </p>
     </>
   );
 }
@@ -198,7 +224,7 @@ function MoveGuide() {
   return (
     <dialog id="guide" aria-labelledby="guide-title">
       <header>
-        <h2 id="guide-title">Move guide</h2>
+        <h2 id="guide-title">Move notation</h2>
         <Button id="guide-close" variant="ghost">
           <Icon name="close" />
           Close
@@ -226,6 +252,38 @@ function MoveGuide() {
   );
 }
 
+function LessonPanel() {
+  return (
+    <aside id="lesson-panel" aria-label="Solving guide" hidden>
+      <div className="lesson-heading">
+        <label className="meta" htmlFor="lesson-select">
+          Solving guide
+        </label>
+        <select id="lesson-select" aria-label="Choose a stage" disabled />
+      </div>
+      <h2 id="lesson-title">Preparing your guide…</h2>
+      <p id="lesson-method" />
+      <div className="lesson-focus" id="lesson-focus" aria-live="polite">
+        <strong id="lesson-focus-label">Look for</strong>
+        <p id="lesson-hint" />
+        <p id="lesson-pattern" className="mono" />
+      </div>
+      <details id="lesson-check">
+        <summary>What should I see?</summary>
+        <p id="lesson-check-text" />
+      </details>
+      <div className="lesson-nav">
+        <Button id="lesson-back" variant="outline" disabled>
+          Previous stage
+        </Button>
+        <Button id="lesson-next" variant="outline" disabled>
+          Next stage
+        </Button>
+      </div>
+    </aside>
+  );
+}
+
 export function worktableMarkup() {
   return renderToStaticMarkup(
     <>
@@ -234,6 +292,7 @@ export function worktableMarkup() {
         <div className="work-grid">
           <Playback />
           <Setup />
+          <LessonPanel />
         </div>
       </main>
       <MoveGuide />
