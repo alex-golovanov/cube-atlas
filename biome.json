@@ -1,0 +1,10 @@
+{
+  "files": { "includes": ["**", "!**/dist"] },
+  "formatter": { "enabled": true, "indentStyle": "space" },
+  "html": {
+    "experimentalFullSupportEnabled": true,
+    "formatter": { "enabled": true, "indentScriptAndStyle": true }
+  },
+  "linter": { "enabled": true, "rules": { "preset": "recommended" } },
+  "assist": { "enabled": true }
+}

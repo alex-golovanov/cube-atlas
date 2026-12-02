@@ -1,0 +1,29 @@
+{
+  "name": "cube-atlas",
+  "description": "Solve a physical 3×3 or 2×2 cube from its stickers and follow every turn in 3D.",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun scripts/serve.ts",
+    "build": "bun scripts/build.ts",
+    "test": "bun test tests",
+    "typecheck": "bun --bun tsc --noEmit",
+    "lint": "bun --bun biome check .",
+    "format": "bun --bun biome format --write ."
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/bun": "1.4.5",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "@types/three": "0.187.0",
+    "class-variance-authority": "0.7.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "typescript": "7.0.2"
+  }
+}

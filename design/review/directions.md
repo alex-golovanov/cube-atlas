@@ -1,0 +1,14 @@
+# Cube Solver layout studies
+
+The comparison centers on the two things a person holding a cube needs to match: its stickers and the direction of their next turn. Each draft uses the existing solver, Three.js camera and playback controller. The first state and all five solution moves are identical across the three drafts.
+
+| Direction          | Source and layout idea                                                                                                                                                         | Decision                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| Worktable          | AXGV's local _A chat on the canvas_ panel screenshot pairs an object with an inspector. Keep the six-face net beside a larger cube.                                            | Selected for the production Worktable.                                |
+| Move lesson        | Information design in the tradition of Otl Aicher's instruction systems. One large notation symbol, its spoken instruction and an indexed list sit beside the animated object. | Built for learning turns.                                             |
+| Compact player     | HuaShu's gallery specimen 18 gives an isolated object the largest uninterrupted field. Combine it with a single control dock and a strip of face diagrams.                     | Built for an article embed.                                           |
+| Face-by-face entry | A small-multiples approach in the tradition of Edward Tufte. Six equal face studies lead into the assembled object.                                                            | Deferred. The opening screen would emphasize data entry over solving. |
+| Margin notes       | AXGV's journal uses a narrow main column with a margin rail. A caption alongside each move could connect an article directly to a cube state.                                  | Deferred. It relies on surrounding article content.                   |
+| Notation poster    | HuaShu's large-type specimen 06 makes the move symbol occupy half the frame.                                                                                                   | Deferred. Longer move sequences would get little space.               |
+
+The two local visual references were the 1600 × 1025 AXGV canvas screenshot at `public/journal/a-chat-on-the-canvas/panel-dark.jpg` in the host project and the HuaShu web specimen sheet. The layout studies borrow their allocation of space. The actual cube geometry, fonts, colors and instructions come from these projects.

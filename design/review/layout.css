@@ -1,0 +1,270 @@
+.lesson-grid {
+  display: grid;
+  grid-template-columns: minmax(245px, 0.8fr) minmax(0, 1.4fr);
+  gap: clamp(26px, 4vw, 65px);
+  align-items: start;
+}
+.lesson-copy .cue {
+  display: block;
+  padding: 0;
+}
+.lesson-copy .notation {
+  font-size: clamp(83px, 9vw, 142px);
+  letter-spacing: -0.17em;
+  display: inline-block;
+  margin: 0 0 12px -4px;
+}
+.lesson-copy #turn-name {
+  font-size: clamp(23px, 2.5vw, 36px);
+  max-width: 340px;
+}
+.lesson .sequence {
+  margin-top: 23px;
+}
+.lesson #steps {
+  display: block;
+}
+.lesson #steps button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 31px 43px 1fr;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--border-c);
+  font-size: 19px;
+  min-height: 44px;
+}
+.lesson #steps button::before {
+  content: attr(data-number);
+  font-size: 12px;
+  color: var(--muted);
+}
+.lesson #steps button::after {
+  content: attr(data-face);
+  font-family: var(--body);
+  font-size: 14px;
+  color: var(--subtle);
+}
+.lesson #steps [aria-current="step"] {
+  color: var(--accent);
+}
+.lesson #viewport {
+  height: clamp(310px, 32vw, 455px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.lesson .transport {
+  border-top: 1px solid var(--border-c);
+  padding-top: 18px;
+}
+.player {
+  max-width: 990px;
+}
+.compact-figure {
+  border: 1px solid var(--border-c);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.player #viewport {
+  height: clamp(285px, 30vw, 388px);
+  border: 0;
+  border-radius: 0;
+}
+.player #viewport::before {
+  background-image: none;
+}
+.player .dock {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  column-gap: 24px;
+  background: var(--bg);
+  border-top: 1px solid var(--border-c);
+  padding: 19px 24px 14px;
+}
+.player .cue {
+  padding: 0;
+  gap: 14px;
+}
+.player .notation {
+  font-size: 42px;
+}
+.player #turn-name {
+  font-size: 21px;
+}
+.player .transport {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 5px;
+}
+.player .meter {
+  grid-column: 1 / -1;
+}
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.strip h3 {
+  margin: 0;
+}
+.strip {
+  margin-top: 21px;
+}
+.strip h3 {
+  margin-bottom: 10px;
+}
+@media (max-width: 760px) {
+  .lesson-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .lesson-copy,
+  .lesson-figure {
+    width: 100%;
+  }
+  .lesson #viewport,
+  .player #viewport {
+    height: 260px;
+  }
+  .lesson-copy {
+    display: contents;
+  }
+  .lesson-copy .cue {
+    display: flex;
+    order: 0;
+    gap: 18px;
+  }
+  .lesson-copy .notation {
+    font-size: 53px;
+    margin: 0;
+  }
+  .lesson-copy #turn-name {
+    font-size: 22px;
+  }
+  .lesson .sequence {
+    order: 2;
+    width: 100%;
+    margin-top: 0;
+  }
+  .lesson-figure {
+    order: 1;
+  }
+  .lesson-grid {
+    gap: 12px;
+  }
+  .lesson .transport {
+    padding-top: 11px;
+  }
+  .player .dock {
+    display: block;
+    padding: 12px;
+  }
+  .player .transport {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+  }
+  .player .cue {
+    gap: 12px;
+  }
+  .strip {
+    display: block;
+  }
+  .strip h3 {
+    margin-bottom: 9px;
+  }
+}
+.lesson #steps {
+  max-height: 300px;
+  overflow-y: auto;
+  scrollbar-color: var(--border-c) transparent;
+}
+.lesson #steps button::after {
+  content: attr(data-face) " · " attr(data-direction);
+  font-size: 12px;
+}
+.player h1 {
+  font-size: clamp(26px, 3vw, 39px);
+}
+.player .strip {
+  align-items: flex-start;
+}
+.player .strip h3 {
+  margin-top: 8px;
+  flex-shrink: 0;
+}
+.player #steps {
+  gap: 7px;
+}
+.player #steps button {
+  position: relative;
+  padding: 8px 8px 8px 48px;
+  text-align: left;
+  min-width: 80px;
+  min-height: 44px;
+}
+.player #steps button::before {
+  --n: var(--muted);
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  background: var(--l, var(--n));
+  box-shadow:
+    7px -7px var(--u, var(--n)),
+    7px 0 var(--f, var(--n)),
+    14px 0 var(--r, var(--n)),
+    21px 0 var(--b, var(--n)),
+    7px 7px var(--d, var(--n));
+}
+.player #steps [data-face="Up face"] {
+  --u: var(--accent);
+}
+.player #steps [data-face="Down face"] {
+  --d: var(--accent);
+}
+.player #steps [data-face="Front face"] {
+  --f: var(--accent);
+}
+.player #steps [data-face="Back face"] {
+  --b: var(--accent);
+}
+.player #steps [data-face="Right face"] {
+  --r: var(--accent);
+}
+.player #steps [data-face="Left face"] {
+  --l: var(--accent);
+}
+@media (max-width: 760px) {
+  .player .strip h3 {
+    margin-bottom: 7px;
+  }
+  .player #steps {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .player #steps button {
+    min-width: 63px;
+    padding-left: 34px;
+    padding-right: 4px;
+  }
+  .player #steps button::before {
+    left: 5px;
+    scale: 0.85;
+    transform-origin: left center;
+  }
+  .lesson #steps {
+    max-height: 245px;
+  }
+}

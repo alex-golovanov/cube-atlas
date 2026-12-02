@@ -1,0 +1,520 @@
+import { decode } from "./cube/pieces";
+import {
+  type Face,
+  faces,
+  inverse,
+  type Move,
+  moves,
+  replay,
+  type Size,
+  solved,
+  turn,
+  uniform,
+} from "./cube/stickers";
+import { moveHighlight } from "./ui/move-highlight";
+import { faceNames, palette } from "./ui/palette";
+import { CubeView } from "./ui/view";
+import { createSolverWorker } from "./worker-client";
+
+function get<T extends HTMLElement = HTMLElement>(id: string) {
+  const node = document.getElementById(id);
+  if (!node) throw new Error(`Missing element ${id}`);
+  return node as T;
+}
+const button = (id: string) => get<HTMLButtonElement>(id);
+const pressed = (b: HTMLElement, value: boolean) =>
+  b.setAttribute("aria-pressed", String(value));
+const view = new CubeView(get("viewport"));
+const examples = {
+  2: "DUFRDRRBLFBUDFDLLULRBFUB",
+  3: "DDUDUUFFRDLRRRBRRBLLFBFUBFUDUFDDFDDLLRULLRLLRBFFUBBUBB",
+};
+const drafts = { 2: solved(2), 3: solved(3) };
+const pendingColors: Partial<Record<Size, string>> = {};
+let size: Size =
+  new URLSearchParams(location.search).get("size") === "2" ? 2 : 3;
+let editing = false,
+  color: Face = "U";
+let initial = examples[size],
+  current = initial,
+  cursor = 0;
+let solution: Move[] | undefined;
+let working = false,
+  generation = 0;
+let animating: -1 | 0 | 1 = 0;
+let queuedSteps = 0;
+let playing = false;
+let retrySolve = false;
+let playTimer: number | undefined;
+function stopPlayback() {
+  playing = false;
+  window.clearTimeout(playTimer);
+  playTimer = undefined;
+}
+let worker: Worker | undefined;
+const cells: HTMLElement[] = [];
+const swatches: HTMLButtonElement[] = [];
+
+function status(message: string, error = false) {
+  get("status").textContent = message;
+  get("status").dataset.error = String(error);
+}
+function cancel() {
+  stopPlayback();
+  queuedSteps = 0;
+  retrySolve = false;
+  generation++;
+  if (working) {
+    worker?.terminate();
+    worker = undefined;
+  }
+  working = false;
+  animating = 0;
+  view.cancel();
+}
+function colorString(state: string) {
+  return faces
+    .map((_, i) =>
+      [...state.slice(i * size * size, (i + 1) * size * size)]
+        .map((s) => palette[s as Face].code)
+        .join(""),
+    )
+    .join(" ");
+}
+
+let displayedNet = "";
+function makeNet() {
+  displayedNet = "";
+  const net = get("net");
+  net.replaceChildren();
+  net.style.setProperty("--size", String(size));
+  cells.length = 0;
+  for (const f of faces) {
+    const group = document.createElement("div"),
+      tiles = document.createElement("div"),
+      label = document.createElement("span");
+    group.className = `face face-${f}`;
+    label.className = "face-label";
+    label.textContent = `${f} · ${faceNames[f]}`;
+    tiles.className = "tiles";
+    for (let i = 0; i < size * size; i++) {
+      const tile = document.createElement(editing ? "button" : "span");
+      tile.className = "tile";
+      const index = cells.length;
+      if (tile instanceof HTMLButtonElement) {
+        tile.type = "button";
+        tile.onclick = () => {
+          if (drafts[size][index] === color) return;
+          changeDraft(
+            drafts[size].slice(0, index) +
+              color +
+              drafts[size].slice(index + 1),
+          );
+        };
+      }
+      cells.push(tile);
+      tiles.append(tile);
+    }
+    group.append(label, tiles);
+    net.append(group);
+  }
+}
+function drawStickers() {
+  view.show(size, current);
+  const source = editing ? drafts[size] : current;
+  cells.forEach((cell, i) => {
+    if (source[i] === displayedNet[i]) return;
+    const s = palette[source[i] as Face],
+      area = size * size,
+      f = faces[Math.floor(i / area)];
+    cell.style.backgroundColor = s.hex;
+    const label = `${faceNames[f]} row ${Math.floor((i % area) / size) + 1} column ${(i % size) + 1}, ${s.name}`;
+    cell.setAttribute("aria-label", label);
+    cell.title = label;
+  });
+  displayedNet = source;
+}
+function makePalette() {
+  for (const f of faces) {
+    const b = document.createElement("button"),
+      chip = document.createElement("span");
+    b.type = "button";
+    chip.className = "swatch";
+    chip.style.background = palette[f].hex;
+    b.append(chip, document.createTextNode(palette[f].name));
+    b.onclick = () => {
+      color = f;
+      updatePalette();
+    };
+    swatches.push(b);
+    get("palette").append(b);
+  }
+}
+function updatePalette() {
+  faces.forEach((f, i) => {
+    const count = Array.from(drafts[size]).filter((v) => v === f).length;
+    const label = swatches[i].lastChild;
+    if (label) label.textContent = `${palette[f].name} ${count}`;
+    pressed(swatches[i], color === f);
+  });
+}
+function describe(move: Move) {
+  const f = faceNames[move[0] as Face].toLowerCase();
+  const amount = move.endsWith("2")
+    ? "halfway around"
+    : move.endsWith("'")
+      ? "counterclockwise"
+      : "clockwise";
+  return `Turn the ${f} face ${amount}.`;
+}
+let renderedSequence: Move[] | undefined;
+const stepButtons: HTMLButtonElement[] = [];
+function updateSteps(active: number) {
+  const steps = get("steps");
+  if (renderedSequence !== solution) {
+    renderedSequence = solution;
+    stepButtons.length = 0;
+    steps.replaceChildren();
+    for (const [i, move] of (solution ?? []).entries()) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "move-step";
+      b.textContent = move.replace("'", "′");
+      b.title = `Play move ${i + 1}`;
+      b.setAttribute("aria-label", `Play move ${i + 1}, ${describe(move)}`);
+      b.dataset.number = String(i + 1).padStart(2, "0");
+      b.dataset.face = `${faceNames[move[0] as Face]} face`;
+      b.dataset.direction = move.endsWith("2")
+        ? "Half turn"
+        : move.endsWith("'")
+          ? "Counterclockwise"
+          : "Clockwise";
+      b.onclick = () => seek(i + 1);
+      stepButtons.push(b);
+      steps.append(b);
+    }
+  }
+  stepButtons.forEach((b, i) => {
+    b.classList.toggle("done", i < cursor);
+    if (i === active && !b.hasAttribute("aria-current"))
+      b.setAttribute("aria-current", "step");
+    else if (i !== active && b.hasAttribute("aria-current"))
+      b.removeAttribute("aria-current");
+  });
+}
+function playback() {
+  const total = solution?.length ?? 0;
+  const backwards = animating === -1;
+  const destination = cursor + animating;
+  const cueIndex = animating === 1 ? cursor : Math.max(0, cursor - 1);
+  const cue = solution?.[cueIndex];
+  const solvedHere = !animating && cursor === total;
+  const move =
+    cue && !solvedHere ? (backwards ? inverse(cue) : cue) : undefined;
+  updateSteps(destination - 1);
+  get("count").textContent = solution
+    ? `${cursor} / ${total} moves`
+    : working
+      ? "Solving…"
+      : "Cube setup";
+  if (!animating)
+    get("meter").style.setProperty(
+      "--progress",
+      String(total ? cursor / total : 0),
+    );
+  get("notation").textContent = move
+    ? move.replace("'", "′")
+    : solution
+      ? "✓"
+      : "—";
+  let label = `Move ${cueIndex + 1}`;
+  if (backwards) label = `Undo move ${cueIndex + 1}`;
+  else if (!animating)
+    label = cursor ? `${label} complete` : `Up next · ${label}`;
+  get("move-number").textContent = move ? label : "Solution";
+  let instruction = "Paint your stickers, then select Solve my cube.";
+  if (working) instruction = "Finding and verifying the turns…";
+  if (solution)
+    instruction = total
+      ? "Solved. All six faces are complete."
+      : "Your cube is already solved.";
+  if (retrySolve) instruction = "Try solving this cube again.";
+  if (move) instruction = describe(move);
+  get("turn-name").textContent = instruction;
+  const requested = destination + queuedSteps;
+  button("prev").disabled = requested <= 0;
+  button("next").disabled = requested >= total;
+  button("play").textContent = retrySolve
+    ? "Retry solve"
+    : playing
+      ? "Pause"
+      : "Play";
+  button("play").disabled = !retrySolve && !playing && destination >= total;
+  button("solve").disabled = working;
+}
+function seek(index: number) {
+  if (!solution) return;
+  const resetPose = animating !== 0 || cursor !== index - 1;
+  cancel();
+  if (resetPose) {
+    cursor = index - 1;
+    current = replay(size, initial, solution.slice(0, cursor));
+    drawStickers();
+  }
+  void advance(1);
+}
+async function advance(direction: 1 | -1) {
+  if (
+    !solution ||
+    animating ||
+    cursor + direction < 0 ||
+    cursor + direction > solution.length
+  )
+    return;
+  const stamp = generation,
+    move = direction === 1 ? solution[cursor] : inverse(solution[cursor - 1]);
+  animating = direction;
+  playback();
+  const paintMarker = moveHighlight(stepButtons[cursor + direction - 1]);
+  const meter = get("meter");
+  const total = solution.length;
+  function paintProgress(progress: number) {
+    paintMarker(progress);
+    meter.style.setProperty(
+      "--progress",
+      String((cursor + direction * progress) / total),
+    );
+  }
+  paintProgress(0);
+  await view.animate(move, paintProgress);
+  if (stamp !== generation) return;
+  // A renderer fallback can end the turn early; settle on the same position.
+  paintProgress(1);
+  current = turn(size, current, move);
+  cursor += direction;
+  animating = 0;
+  drawStickers();
+  if (queuedSteps) {
+    const queuedDirection = queuedSteps > 0 ? 1 : -1;
+    queuedSteps -= queuedDirection;
+    void advance(queuedDirection);
+    return;
+  }
+  if (playing && cursor < solution.length)
+    playTimer = window.setTimeout(() => {
+      void advance(1);
+    }, 850);
+  else stopPlayback();
+  playback();
+}
+function validate() {
+  try {
+    decode(size, initial);
+    status("Sticker arrangement is valid.");
+    return true;
+  } catch (error) {
+    status(
+      error instanceof Error ? error.message : "Check the entered colors.",
+      true,
+    );
+    return false;
+  }
+}
+function showDraft() {
+  cancel();
+  solution = undefined;
+  cursor = 0;
+  const value = drafts[size];
+  initial = value;
+  current = value;
+  get<HTMLTextAreaElement>("colors").value =
+    pendingColors[size] ?? colorString(value);
+  updatePalette();
+  drawStickers();
+  playback();
+  if (pendingColors[size] === undefined) validate();
+  else status("Apply the pasted colors or select Solve my cube.");
+}
+function changeDraft(value: string) {
+  delete pendingColors[size];
+  drafts[size] = value;
+  showDraft();
+}
+function findSolution(follow = false) {
+  cancel();
+  initial = editing ? drafts[size] : examples[size];
+  current = initial;
+  solution = undefined;
+  cursor = 0;
+  drawStickers();
+  playback();
+  if (!validate()) return;
+  working = true;
+  status("Solving from the entered stickers…");
+  playback();
+  const stamp = generation;
+  function failed(reason: string) {
+    if (generation !== stamp) return;
+    working = false;
+    worker?.terminate();
+    worker = undefined;
+    retrySolve = true;
+    status(reason, true);
+    playback();
+  }
+  try {
+    worker ??= createSolverWorker();
+    worker.onerror = () =>
+      failed("The solver could not start. Try solving again.");
+    worker.onmessage = ({
+      data,
+    }: MessageEvent<{ moves?: Move[]; error?: string }>) => {
+      if (stamp !== generation) return;
+      if (!data.moves) {
+        failed(data.error ?? "The solver could not finish.");
+        return;
+      }
+      working = false;
+      solution = data.moves;
+      status("Solution verified against all six faces.");
+      playback();
+      if (follow && matchMedia("(max-width: 760px)").matches) {
+        const cue = document.getElementById("cue");
+        cue?.focus({ preventScroll: true });
+        cue?.scrollIntoView({ block: "center" });
+      }
+    };
+    worker.postMessage({ size, stickers: initial });
+  } catch {
+    failed("The solver could not start. Try solving again.");
+  }
+}
+function load() {
+  cancel();
+  view.reset();
+  for (const [id, active] of [
+    ["size3", size === 3],
+    ["size2", size === 2],
+    ["mode-edit", editing],
+    ["mode-example", !editing],
+  ] as const)
+    pressed(button(id), active);
+  document.documentElement.dataset.size = String(size);
+  get("source-name").textContent = editing ? "My cube" : "Example";
+  get("model-name").textContent = size === 2 ? "Pocket cube" : "Standard cube";
+  get("pose").textContent =
+    "Look straight at each face and read its rows from left to right. Keep Up above each side face. On Up, Back is the top edge. On Down, Front is the top edge.";
+  get("example-controls").hidden = editing;
+  get("edit-controls").hidden = !editing;
+  get("entry-tools").hidden = !editing;
+  const paintTools = document.getElementById("paint-tools");
+  if (paintTools) {
+    paintTools.hidden = !editing;
+    (editing ? paintTools : get("setup")).append(get("status"));
+  }
+  makeNet();
+  if (editing) showDraft();
+  else findSolution();
+}
+function applyColors() {
+  const value = get<HTMLTextAreaElement>("colors")
+    .value.toUpperCase()
+    .replace(/\s/g, "");
+  if (value.length !== size * size * 6 || /[^WRGYOB]/.test(value)) {
+    status(
+      `Paste exactly ${size * size * 6} color letters using W R G Y O B.`,
+      true,
+    );
+    return false;
+  }
+  changeDraft(Array.from(value, (c) => faces["WRGYOB".indexOf(c)]).join(""));
+  return true;
+}
+
+function step(direction: 1 | -1) {
+  stopPlayback();
+  if (animating) {
+    queuedSteps += direction;
+    playback();
+  } else void advance(direction);
+}
+button("next").onclick = () => step(1);
+button("prev").onclick = () => step(-1);
+button("play").onclick = () => {
+  if (retrySolve) {
+    findSolution();
+    return;
+  }
+  if (playing) {
+    stopPlayback();
+    playback();
+    return;
+  }
+  if (!solution || cursor + animating >= solution.length) return;
+  queuedSteps = 0;
+  playing = true;
+  if (animating) playback();
+  else void advance(1);
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && (playing || queuedSteps)) {
+    stopPlayback();
+    queuedSteps = 0;
+    playback();
+  }
+});
+button("reset-view").onclick = () => view.reset();
+button("solve").onclick = () => {
+  if (pendingColors[size] !== undefined && !applyColors()) return;
+  findSolution(true);
+};
+const colors = get<HTMLTextAreaElement>("colors");
+colors.addEventListener("input", () => {
+  pendingColors[size] = colors.value;
+  showDraft();
+});
+button("apply").onclick = applyColors;
+button("new-example").onclick = () => {
+  let state: string;
+  do {
+    const scramble = Array.from(
+      { length: size === 2 ? 10 : 20 },
+      () => moves[Math.floor(Math.random() * moves.length)],
+    );
+    state = replay(size, solved(size), scramble);
+  } while (state === examples[size] || uniform(size, state));
+  examples[size] = state;
+  if (editing) {
+    editing = false;
+    load();
+  } else findSolution();
+};
+for (const n of [2, 3] as const)
+  button(`size${n}`).onclick = () => {
+    if (size !== n) {
+      size = n;
+      load();
+    }
+  };
+button("mode-edit").onclick = () => {
+  if (!editing) {
+    editing = true;
+    load();
+  }
+};
+button("mode-example").onclick = () => {
+  if (editing) {
+    editing = false;
+    load();
+  }
+};
+button("configure").onclick = () => {
+  button("mode-edit").click();
+  get("setup").scrollIntoView({ block: "nearest" });
+  button("mode-edit").focus({ preventScroll: true });
+};
+button("guide-open").onclick = () =>
+  get<HTMLDialogElement>("guide").showModal();
+button("guide-close").onclick = () => get<HTMLDialogElement>("guide").close();
+makePalette();
+load();

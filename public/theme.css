@@ -1,0 +1,78 @@
+:root {
+  color-scheme: light dark;
+  --bg: oklch(0.98 0.005 95);
+  --fg: oklch(0.22 0.02 260);
+  --muted: oklch(0.55 0.02 260);
+  --accent: oklch(0.55 0.18 165);
+  --border-c: oklch(0.9 0.01 260);
+  --text-wght: 400;
+  --surface: color-mix(in oklch, var(--bg) 96%, var(--fg));
+  --raised: color-mix(in oklch, var(--bg) 91%, var(--fg));
+  --subtle: color-mix(in oklch, var(--fg) 28%, var(--muted));
+  --accent-ink: color-mix(in oklch, var(--accent) 53%, var(--fg));
+  --display: "Archivo Variable", system-ui, sans-serif;
+  --body: "Recursive Variable", system-ui, sans-serif;
+  font-family: var(--body);
+  font-variation-settings:
+    "CASL" 0,
+    "MONO" 0;
+  font-weight: var(--text-wght);
+  color: var(--fg);
+  background: var(--bg);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: oklch(0.26 0.012 250);
+  --fg: oklch(0.84 0.008 85);
+  --muted: oklch(0.7 0.015 255);
+  --accent: oklch(0.74 0.13 165);
+  --border-c: oklch(0.36 0.015 255);
+  --text-wght: 370;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: oklch(0.26 0.012 250);
+    --fg: oklch(0.84 0.008 85);
+    --muted: oklch(0.7 0.015 255);
+    --accent: oklch(0.74 0.13 165);
+    --border-c: oklch(0.36 0.015 255);
+    --text-wght: 370;
+  }
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+::selection {
+  background: var(--accent);
+  color: var(--bg);
+}
+button,
+a,
+textarea,
+summary {
+  font: inherit;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button:focus-visible,
+summary:focus-visible,
+a:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
