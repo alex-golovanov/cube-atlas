@@ -108,6 +108,17 @@ function Masthead() {
           </Button>
         </div>
       </div>
+      <nav id="stage-nav" aria-label="Stage navigation" hidden>
+        <Button id="stage-open" variant="outline" aria-haspopup="dialog">
+          Stages
+        </Button>
+        <Button id="lesson-back" variant="ghost" disabled>
+          Previous stage
+        </Button>
+        <Button id="lesson-next" variant="ghost" disabled>
+          Next stage
+        </Button>
+      </nav>
       <p className="screen-notice" id="screen-notice" role="status" hidden>
         Expanded to the available browser area.
       </p>
@@ -142,27 +153,6 @@ function Playback() {
           Drag to rotate
         </span>
       </div>
-      <div id="orientation" hidden>
-        <p id="hold-cube" />
-        <div className="orientation-tools">
-          <Button variant="outline" id="front-view">
-            Front view
-          </Button>
-          <Button variant="outline" id="bottom-view">
-            See bottom
-          </Button>
-          <Button variant="outline" id="piece-view" hidden>
-            Find marked piece
-          </Button>
-        </div>
-      </div>
-      <div className="cue" id="cue" tabIndex={-1}>
-        <span className="notation" id="notation" aria-hidden="true"></span>
-        <div className="cue-text" aria-live="polite" aria-atomic="true">
-          <span id="move-number" className="meta"></span>
-          <h2 id="turn-name">Finding the solution…</h2>
-        </div>
-      </div>
       <div className="transport">
         <ButtonGroup className="buttons" aria-label="Move playback">
           <Button id="prev" variant="outline" disabled>
@@ -184,6 +174,26 @@ function Playback() {
         <h3>Move sequence</h3>
         <fieldset id="steps" aria-label="Jump to a move"></fieldset>
       </section>
+      <div id="orientation" hidden>
+        <div className="orientation-tools">
+          <Button variant="outline" id="front-view">
+            Front view
+          </Button>
+          <Button variant="outline" id="bottom-view">
+            See bottom
+          </Button>
+          <Button variant="outline" id="piece-view" hidden>
+            Find marked piece
+          </Button>
+        </div>
+      </div>
+      <div className="cue" id="cue" tabIndex={-1}>
+        <span className="notation" id="notation" aria-hidden="true"></span>
+        <div className="cue-text" aria-live="polite" aria-atomic="true">
+          <span id="move-number" className="meta"></span>
+          <h2 id="turn-name">Finding the solution…</h2>
+        </div>
+      </div>
     </section>
   );
 }
@@ -279,6 +289,7 @@ function LessonPanel() {
       <p className="meta" id="stage-number" />
       <h2 id="lesson-title">Preparing your guide…</h2>
       <p id="lesson-method" />
+      <p id="hold-cube" />
       <Button id="practice-example" variant="outline" hidden>
         Start a practice cube
       </Button>
@@ -291,18 +302,6 @@ function LessonPanel() {
         <summary>What should I see?</summary>
         <p id="lesson-check-text" />
       </details>
-      <div className="lesson-nav">
-        <Button id="lesson-back" variant="outline" disabled>
-          Previous stage
-        </Button>
-        <Button id="lesson-next" variant="outline" disabled>
-          Next stage
-        </Button>
-      </div>
-      <nav id="stage-nav" aria-label="Lesson stages" hidden>
-        <h3>Lesson stages</h3>
-        <ol id="stage-list" />
-      </nav>
     </aside>
   );
 }
@@ -319,6 +318,15 @@ export function worktableMarkup() {
         </div>
       </main>
       <MoveGuide />
+      <dialog id="stage-dialog" aria-labelledby="stage-dialog-title">
+        <header>
+          <h2 id="stage-dialog-title">Lesson stages</h2>
+          <Button id="stage-close" variant="ghost">
+            Close
+          </Button>
+        </header>
+        <ol id="stage-list" />
+      </dialog>
     </>,
   );
 }

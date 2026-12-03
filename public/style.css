@@ -263,6 +263,7 @@ h3 {
   background: #171d1c;
 }
 .transport {
+  margin-top: 12px;
   gap: 10px;
   flex-wrap: wrap;
 }
@@ -704,6 +705,7 @@ textarea {
   margin-block: 10px;
 }
 #hold-cube {
+  margin-block-start: 10px;
   font-size: 15px;
   line-height: 1.5;
 }
@@ -731,9 +733,52 @@ textarea {
     inset 0 0 0 1px black,
     0 0 0 1px black;
 }
-#stage-nav {
-  margin-block-start: 20px;
+#stage-nav:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-bottom: 12px;
 }
+#stage-list li::marker {
+  color: var(--subtle);
+}
+[data-learning] #next {
+  display: inline-grid;
+}
+[data-learning] #next::before {
+  content: "Next stage";
+  visibility: hidden;
+  grid-area: 1 / 1;
+}
+[data-learning] #next-label {
+  grid-area: 1 / 1;
+}
+[data-learning] #next svg {
+  grid-area: 1 / 2;
+}
+[data-learning] #steps {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 4px;
+  height: 64px;
+  align-items: flex-start;
+  scrollbar-width: thin;
+}
+[data-learning] .count {
+  min-inline-size: 13ch;
+}
+.work-left {
+  min-width: 0;
+}
+#stage-dialog {
+  overscroll-behavior: contain;
+}
+#stage-dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 #stage-list {
   padding-inline-start: 1.8rem;
   margin-block: 4px;
@@ -772,12 +817,6 @@ textarea {
 }
 #lesson-panel details p {
   margin-top: 6px;
-}
-.lesson-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
 }
 .screen-notice {
   font-size: 13px;
@@ -854,11 +893,21 @@ textarea {
   [data-learning] .work-grid {
     gap: 8px;
   }
-  [data-learning] .sequence {
-    order: 2;
-  }
   [data-learning] #lesson-panel {
     order: 1;
     padding-block-start: 10px;
+  }
+}
+
+@media (max-width: 425px) {
+  #stage-nav {
+    gap: 2px;
+  }
+  #stage-nav .bt {
+    padding-inline: 5px;
+  }
+  [data-learning] .transport {
+    display: grid;
+    gap: 4px;
   }
 }

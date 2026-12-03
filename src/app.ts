@@ -202,6 +202,7 @@ function updateSteps(active: number) {
     renderedSequence = solution;
     stepButtons.length = 0;
     steps.replaceChildren();
+    steps.scrollLeft = 0;
     for (const [i, move] of (solution ?? []).entries()) {
       const b = document.createElement("button");
       b.type = "button";
@@ -223,9 +224,17 @@ function updateSteps(active: number) {
   }
   stepButtons.forEach((b, i) => {
     b.classList.toggle("done", i < cursor);
-    if (i === active && !b.hasAttribute("aria-current"))
+    if (i === active && !b.hasAttribute("aria-current")) {
       b.setAttribute("aria-current", "step");
-    else if (i !== active && b.hasAttribute("aria-current"))
+      if (learning && steps.scrollWidth > steps.clientWidth) {
+        const bounds = steps.getBoundingClientRect();
+        const move = b.getBoundingClientRect();
+        if (move.right > bounds.right)
+          steps.scrollLeft += move.right - bounds.right;
+        else if (move.left < bounds.left)
+          steps.scrollLeft += move.left - bounds.left;
+      }
+    } else if (i !== active && b.hasAttribute("aria-current"))
       b.removeAttribute("aria-current");
   });
 }
@@ -539,7 +548,10 @@ function startLessons(
       const control = document.createElement("button");
       control.type = "button";
       control.textContent = lesson.title;
-      control.onclick = () => openStage(i);
+      control.onclick = () => {
+        openStage(i);
+        get<HTMLDialogElement>("stage-dialog").close();
+      };
       item.append(control);
       return item;
     }),
@@ -778,6 +790,14 @@ if (document.getElementById("learn-mode")) {
     button("new-example").click();
     beginGuide();
   };
+  const stageDialog = get<HTMLDialogElement>("stage-dialog");
+  button("stage-open").onclick = () => {
+    stopPlayback();
+    playback();
+    stageDialog.showModal();
+    stageDialog.querySelector<HTMLButtonElement>("[aria-current]")?.focus();
+  };
+  button("stage-close").onclick = () => stageDialog.close();
   button("lesson-back").onclick = () => openStage(stage - 1);
   button("lesson-next").onclick = () => openStage(stage + 1);
   enableFullscreen(button("fullscreen"), get("screen-notice"));

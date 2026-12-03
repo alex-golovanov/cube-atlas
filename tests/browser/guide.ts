@@ -37,8 +37,10 @@ try {
       .evaluateAll((buttons: Element[]) =>
         buttons.findIndex((b) => b.hasAttribute("aria-current")),
       );
-  const chooseStage = (i: number) =>
-    page.locator("#stage-list button").nth(i).click();
+  const chooseStage = async (i: number) => {
+    await el("stage-open").click();
+    await page.locator("#stage-list button").nth(i).click();
+  };
   const fit = () =>
     page.evaluate(() => {
       const main = document.querySelector("main");
@@ -120,6 +122,7 @@ try {
     if (i < 2) await el("next").tap();
   }
   assert.match(await el("turn-name").textContent(), /Solved/);
+  await el("stage-open").click();
   await page.locator("#stage-list button").first().focus();
   await page.keyboard.press("Enter");
   assert.equal(await stageIndex(), 0);
@@ -190,6 +193,48 @@ try {
   await expanded(true);
   await el("fullscreen").click();
   await expanded(false);
+  // Compare actual hit areas as the instruction wraps, stages change and Next
+  // becomes Next stage. Measure in the viewport so unexpected page scrolling fails too.
+  const navigationBounds = () =>
+    page.evaluate(() =>
+      [
+        "stage-open",
+        "lesson-back",
+        "lesson-next",
+        "prev",
+        "play",
+        "next",
+        "steps",
+      ].map((id) => {
+        const box = document.getElementById(id)?.getBoundingClientRect();
+        if (!box) throw new Error(id);
+        return [box.x, box.y, box.width, box.height];
+      }),
+    );
+  for (const [width, height, size] of [
+    [320, 740, 2],
+    [768, 1024, 3],
+    [1024, 768, 2],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(new URL(`?mode=guide&size=${size}`, demo).href);
+    await stages(size === 2 ? 3 : 7);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const baseline = await navigationBounds();
+    for (const i of [1, 0, (size === 2 ? 3 : 7) - 1]) {
+      await chooseStage(i);
+      assert.deepEqual(await navigationBounds(), baseline);
+      const turns = await stageMoves.count();
+      if (turns) {
+        await el("next").tap();
+        await count(1);
+        assert.deepEqual(await navigationBounds(), baseline);
+        await stageMoves.last().click();
+        await count(turns);
+        assert.deepEqual(await navigationBounds(), baseline);
+      }
+    }
+  }
   assert.deepEqual(errors, []);
   console.log(
     `Guide stages, physical input, restoration, tablet rotation and fullscreen passed (native entry: ${native}).`,
