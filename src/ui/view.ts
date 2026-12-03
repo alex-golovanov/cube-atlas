@@ -3,6 +3,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   OrthographicCamera,
+  RingGeometry,
   Scene,
   Shape,
   ShapeGeometry,
@@ -23,7 +24,7 @@ import {
   type Size,
 } from "../cube/stickers";
 import { layerTurn, turnProgress } from "./layer";
-import { palette } from "./palette";
+import { faceNames, palette } from "./palette";
 
 const sideLength = 120;
 const radians = Math.PI / 180;
@@ -83,11 +84,31 @@ export class CubeView {
   private frame = 0;
   private finish?: () => void;
 
+  private guiding = false;
+  private labels = new Map<Face, HTMLSpanElement>();
+  private markColors = "";
+  private targetPiece?: Group;
+  private stickerGroups = new Map<Group, number[]>();
+  private mark: ((visible: boolean) => void)[] = [];
+  private ring = new RingGeometry(0.13, 0.19, 32);
+  private rim = new RingGeometry(0.1, 0.2, 32);
+  private black = new MeshBasicMaterial({ color: 0x141414 });
+  private white = new MeshBasicMaterial({ color: 0xffffff });
+
   constructor(private host: HTMLElement) {
     this.scene.add(this.cube);
     this.cube.add(this.layer);
     this.camera.position.z = 400;
     this.mountRenderer();
+    for (const face of faces) {
+      const label = document.createElement("span");
+      label.className = "view-face";
+      label.textContent =
+        face === "D" ? "Bottom" : face === "U" ? "Top" : faceNames[face];
+      label.hidden = true;
+      host.append(label);
+      this.labels.set(face, label);
+    }
     if (this.renderer instanceof WebGLRenderer) {
       this.renderer.domElement.addEventListener(
         "webglcontextlost",
@@ -99,6 +120,7 @@ export class CubeView {
           this.mountRenderer();
           if (this.size) this.build(this.size);
           this.applyColors();
+          this.markTarget();
           this.resize();
         },
         { once: true },
@@ -155,6 +177,7 @@ export class CubeView {
     this.camera.bottom = -this.camera.top;
     this.camera.updateProjectionMatrix();
     this.render();
+    this.labelFaces();
   }
   private render() {
     this.renderer.render(this.scene, this.camera);
@@ -163,6 +186,52 @@ export class CubeView {
     this.pitch = Math.max(-89, Math.min(89, this.pitch));
     this.cube.rotation.set(this.pitch * radians, this.yaw * radians, 0, "XYZ");
     this.render();
+    this.labelFaces();
+  }
+  guide(enabled: boolean) {
+    this.guiding = enabled;
+    this.target("");
+    this.reset();
+  }
+  private labelFaces() {
+    for (const [face, label] of this.labels) {
+      const normal = new Vector3(...normals[face]).applyQuaternion(
+        this.cube.quaternion,
+      );
+      label.hidden = !this.guiding || normal.z < 0.23;
+      if (label.hidden) continue;
+      const at = normal.multiplyScalar(sideLength / 2).project(this.camera);
+      label.style.left = `${50 + at.x * 50}%`;
+      label.style.top = `${50 - at.y * 50}%`;
+    }
+  }
+  seeBottom() {
+    this.pitch = -58;
+    this.yaw = this.size === 2 ? 145 : -25;
+    this.orient();
+  }
+  seeTarget() {
+    if (!this.targetPiece) return;
+    const { x, y, z } = this.targetPiece.position;
+    this.yaw = -Math.atan2(x, z) / radians;
+    this.pitch = Math.atan2(y, Math.hypot(x, z)) / radians;
+    this.orient();
+  }
+  target(colors: string) {
+    if (this.markColors === colors) return;
+    this.markColors = colors;
+    this.markTarget();
+    this.render();
+  }
+  private markTarget() {
+    this.targetPiece = undefined;
+    for (const [piece, indices] of this.stickerGroups) {
+      const selected =
+        this.markColors.length === indices.length &&
+        indices.every((i) => this.markColors.includes(this.state[i]));
+      if (selected) this.targetPiece = piece;
+      for (const i of indices) this.mark[i](selected);
+    }
   }
   reset() {
     this.pitch = 23;
@@ -186,6 +255,7 @@ export class CubeView {
     this.state = state;
     if (size !== this.size) this.build(size);
     this.applyColors();
+    if (this.markColors) this.markTarget();
     this.render();
   }
   private build(size: Size) {
@@ -197,6 +267,8 @@ export class CubeView {
     }
     this.pieces.clear();
     this.paint = [];
+    this.mark = [];
+    this.stickerGroups.clear();
     const unit = sideLength / size;
     const gl = this.renderer instanceof WebGLRenderer;
     for (const [i, { position, normal }] of layout(size).entries()) {
@@ -206,6 +278,7 @@ export class CubeView {
         piece = new Group();
         piece.position.fromArray(position).multiplyScalar(unit / 2);
         this.pieces.set(key, piece);
+        this.stickerGroups.set(piece, []);
         this.cube.add(piece);
         if (gl) {
           const body = new Mesh(this.bodyGeometry, this.plastic);
@@ -225,6 +298,7 @@ export class CubeView {
           }
         }
       }
+      this.stickerGroups.get(piece)?.push(i);
       const axis = new Vector3(...normal);
       if (gl) {
         const sticker = new Mesh(this.stickerGeometry, this.materials.get("U"));
@@ -232,6 +306,16 @@ export class CubeView {
         sticker.quaternion.setFromUnitVectors(front, axis);
         sticker.scale.setScalar(unit);
         piece.add(sticker);
+        const rim = new Mesh(this.rim, this.black);
+        const ring = new Mesh(this.ring, this.white);
+        rim.position.z = 0.001;
+        ring.position.z = 0.001;
+        rim.add(ring);
+        sticker.add(rim);
+        rim.visible = false;
+        this.mark[i] = (visible) => {
+          rim.visible = visible;
+        };
         this.paint[i] = (color) => {
           const material = this.materials.get(color);
           if (material) sticker.material = material;
@@ -239,6 +323,7 @@ export class CubeView {
       } else {
         const vinyl = document.createElement("div");
         vinyl.className = "vinyl";
+        this.mark[i] = (visible) => vinyl.classList.toggle("marked", visible);
         vinyl.style.width = vinyl.style.height = `${unit * 0.91}px`;
         const surface = new CSS3DObject(vinyl);
         surface.position.copy(axis).multiplyScalar(unit * 0.494);

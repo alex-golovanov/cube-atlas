@@ -79,14 +79,21 @@ function Masthead() {
         </div>
       </header>
       <div className="toolbar">
-        <ButtonGroup className="modes" aria-label="Player mode">
-          <Button id="solver-mode" variant="toggle" aria-pressed="true">
+        <fieldset className="player-modes">
+          <legend className="sr">Player mode</legend>
+          <label>
+            <input
+              id="solver-mode"
+              type="radio"
+              name="player-mode"
+              defaultChecked
+            />{" "}
             Solver
-          </Button>
-          <Button id="learn-mode" variant="toggle" aria-pressed="false">
-            Guide
-          </Button>
-        </ButtonGroup>
+          </label>
+          <label>
+            <input id="learn-mode" type="radio" name="player-mode" /> Guide
+          </label>
+        </fieldset>
         <div id="solver-actions">
           <span className="source" id="source-name">
             Example
@@ -135,6 +142,20 @@ function Playback() {
           Drag to rotate
         </span>
       </div>
+      <div id="orientation" hidden>
+        <p id="hold-cube" />
+        <div className="orientation-tools">
+          <Button variant="outline" id="front-view">
+            Front view
+          </Button>
+          <Button variant="outline" id="bottom-view">
+            See bottom
+          </Button>
+          <Button variant="outline" id="piece-view" hidden>
+            Find marked piece
+          </Button>
+        </div>
+      </div>
       <div className="cue" id="cue" tabIndex={-1}>
         <span className="notation" id="notation" aria-hidden="true"></span>
         <div className="cue-text" aria-live="polite" aria-atomic="true">
@@ -153,7 +174,7 @@ function Playback() {
           </Button>
           <Button id="next" variant="outline" disabled>
             <Icon name="next" />
-            Next
+            <span id="next-label">Next</span>
           </Button>
         </ButtonGroup>
         <span className="count mono" id="count"></span>
@@ -255,14 +276,12 @@ function MoveGuide() {
 function LessonPanel() {
   return (
     <aside id="lesson-panel" aria-label="Solving guide" hidden>
-      <div className="lesson-heading">
-        <label className="meta" htmlFor="lesson-select">
-          Solving guide
-        </label>
-        <select id="lesson-select" aria-label="Choose a stage" disabled />
-      </div>
+      <p className="meta" id="stage-number" />
       <h2 id="lesson-title">Preparing your guide…</h2>
       <p id="lesson-method" />
+      <Button id="practice-example" variant="outline" hidden>
+        Start a practice cube
+      </Button>
       <div className="lesson-focus" id="lesson-focus" aria-live="polite">
         <strong id="lesson-focus-label">Look for</strong>
         <p id="lesson-hint" />
@@ -280,6 +299,10 @@ function LessonPanel() {
           Next stage
         </Button>
       </div>
+      <nav id="stage-nav" aria-label="Lesson stages" hidden>
+        <h3>Lesson stages</h3>
+        <ol id="stage-list" />
+      </nav>
     </aside>
   );
 }

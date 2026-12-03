@@ -1,5 +1,5 @@
 import type { Lesson } from "./cube/guide";
-import { decode } from "./cube/pieces";
+import { colorFrame, decode } from "./cube/pieces";
 import {
   type Face,
   faces,
@@ -284,7 +284,15 @@ function playback() {
   get("turn-name").textContent = instruction;
   const requested = destination + queuedSteps;
   button("prev").disabled = requested <= 0;
-  button("next").disabled = requested >= total;
+  const nextStage =
+    learning &&
+    !animating &&
+    solution &&
+    cursor === total &&
+    lessons &&
+    stage + 1 < lessons.length;
+  button("next").disabled = requested >= total && !nextStage;
+  get("next-label").textContent = nextStage ? "Next stage" : "Next";
   button("play").textContent = retrySolve
     ? "Retry solve"
     : playing
@@ -298,6 +306,10 @@ function playback() {
       const position = animating < 0 ? cursor - 1 : cursor;
       const index = lesson.hints.findLastIndex((h) => h.from <= position);
       const hint = lesson.hints[index];
+      const target = solvedHere ? "" : (hint?.colors?.join("") ?? "");
+      view.target(target);
+      get("piece-view").hidden = !target;
+      button("piece-view").disabled = Boolean(animating);
       const pattern =
         hint && !solvedHere
           ? lesson.moves
@@ -467,8 +479,10 @@ function findSolution(follow = false) {
   }
 }
 function showMode() {
-  pressed(button("solver-mode"), !learning);
-  pressed(button("learn-mode"), learning);
+  get<HTMLInputElement>("solver-mode").checked = !learning;
+  get<HTMLInputElement>("learn-mode").checked = learning;
+  get("orientation").hidden = !learning;
+  view.guide(learning);
   get("solver-actions").hidden = learning;
   get("setup").hidden = learning;
   get("lesson-panel").hidden = !learning;
@@ -485,30 +499,25 @@ function openStage(index: number, position = 0) {
   solution = lesson?.moves ?? [];
   cursor = position;
   current = replay(size, initial, solution.slice(0, cursor));
-  const select = get<HTMLSelectElement>("lesson-select");
-  const count = lessons.length;
-  select.replaceChildren(
-    ...lessons.map(
-      (item, i) =>
-        new Option(
-          i === index
-            ? `Stage ${i + 1} of ${count}`
-            : `${i + 1} · ${item.title}`,
-          String(i),
-        ),
-    ),
-  );
-  select.value = String(index);
-  select.hidden = select.disabled = !count;
+  get("stage-number").textContent = lesson
+    ? `Stage ${index + 1} of ${lessons.length}`
+    : "";
+  for (const [i, control] of get("stage-list")
+    .querySelectorAll("button")
+    .entries()) {
+    if (i === index) control.setAttribute("aria-current", "step");
+    else control.removeAttribute("aria-current");
+  }
   get("lesson-title").textContent = lesson
     ? lesson.title
     : "Your cube is already solved.";
   get("lesson-method").textContent =
-    lesson?.method ?? "Choose Solver and Scramble to practice a new cube.";
+    lesson?.method ?? "Start a practice cube to learn the stages.";
   get("lesson-check-text").textContent = lesson?.check ?? "";
   get("lesson-check").hidden = !lesson;
   get<HTMLDetailsElement>("lesson-check").open = false;
   get("lesson-focus").hidden = !lesson;
+  button("practice-example").hidden = Boolean(lesson);
   button("lesson-back").disabled = index === 0;
   button("lesson-next").disabled = index + 1 >= lessons.length;
   drawStickers();
@@ -524,6 +533,18 @@ function startLessons(
   position = 0,
 ) {
   lessons = plan;
+  get("stage-list").replaceChildren(
+    ...plan.map((lesson, i) => {
+      const item = document.createElement("li");
+      const control = document.createElement("button");
+      control.type = "button";
+      control.textContent = lesson.title;
+      control.onclick = () => openStage(i);
+      item.append(control);
+      return item;
+    }),
+  );
+  get("stage-nav").hidden = !plan.length;
   openStage(index, position);
 }
 function beginGuide() {
@@ -555,16 +576,26 @@ function beginGuide() {
   guideOrigin = current;
   learning = true;
   showMode();
+  const frame = colorFrame(size, guideOrigin);
+  const name = (i: number) => palette[frame[i]].name.toLowerCase();
+  get("hold-cube").textContent =
+    size === 3
+      ? `Hold the ${name(2)} center toward you and the ${name(0)} center on top. The ${name(3)} center faces the table.`
+      : `At the start, hold the ${name(3)}, ${name(5)} and ${name(4)} corner at the back left. Its ${name(3)} sticker faces the table, ${name(5)} faces away and ${name(4)} faces left.`;
+  button("piece-view").hidden = true;
   if (savedGuide?.size === size && savedGuide.origin === current) {
     startLessons(savedGuide.lessons, savedGuide.stage, savedGuide.cursor);
     return;
   }
   lessons = undefined;
+  button("practice-example").hidden = true;
   get("lesson-title").textContent = "Preparing your guide…";
   get("lesson-method").textContent = "";
   get("lesson-check").hidden = true;
   get("lesson-focus").hidden = true;
-  get("lesson-select").hidden = true;
+  get("stage-nav").hidden = true;
+  get("stage-number").textContent = "";
+  get("stage-list").replaceChildren();
   button("lesson-back").disabled = button("lesson-next").disabled = true;
   findSolution();
 }
@@ -634,7 +665,17 @@ function step(direction: 1 | -1) {
     playback();
   } else void advance(direction);
 }
-button("next").onclick = () => step(1);
+button("next").onclick = () => {
+  if (
+    learning &&
+    !animating &&
+    cursor === solution?.length &&
+    lessons &&
+    stage + 1 < lessons.length
+  )
+    openStage(stage + 1);
+  else step(1);
+};
 button("prev").onclick = () => step(-1);
 button("play").onclick = () => {
   if (retrySolve) {
@@ -659,7 +700,10 @@ document.addEventListener("visibilitychange", () => {
     playback();
   }
 });
-button("reset-view").onclick = () => view.reset();
+button("reset-view").onclick = button("front-view").onclick = () =>
+  view.reset();
+button("bottom-view").onclick = () => view.seeBottom();
+button("piece-view").onclick = () => view.seeTarget();
 button("solve").onclick = () => {
   if (pendingColors[size] !== undefined && !applyColors()) return;
   findSolution(true);
@@ -693,6 +737,7 @@ for (const n of [2, 3] as const)
       size = n;
       load();
       if (wasLearning) beginGuide();
+      syncLocation();
     }
   };
 button("mode-edit").onclick = () => {
@@ -718,13 +763,33 @@ button("guide-close").onclick = () => get<HTMLDialogElement>("guide").close();
 makePalette();
 load();
 if (document.getElementById("learn-mode")) {
-  button("learn-mode").onclick = beginGuide;
-  button("solver-mode").onclick = leaveGuide;
+  get<HTMLInputElement>("learn-mode").onchange = () => {
+    beginGuide();
+    get<HTMLInputElement>("solver-mode").checked = !learning;
+    get<HTMLInputElement>("learn-mode").checked = learning;
+    syncLocation();
+  };
+  get<HTMLInputElement>("solver-mode").onchange = () => {
+    leaveGuide();
+    syncLocation();
+  };
+  button("practice-example").onclick = () => {
+    leaveGuide();
+    button("new-example").click();
+    beginGuide();
+  };
   button("lesson-back").onclick = () => openStage(stage - 1);
   button("lesson-next").onclick = () => openStage(stage + 1);
-  const select = get<HTMLSelectElement>("lesson-select");
-  select.onchange = () => openStage(Number(select.value));
   enableFullscreen(button("fullscreen"), get("screen-notice"));
   if (new URLSearchParams(location.search).get("mode") === "guide")
     beginGuide();
+}
+
+function syncLocation() {
+  const url = new URL(location.href);
+  if (size === 2) url.searchParams.set("size", "2");
+  else url.searchParams.delete("size");
+  if (learning) url.searchParams.set("mode", "guide");
+  else url.searchParams.delete("mode");
+  history.replaceState(history.state, "", url);
 }

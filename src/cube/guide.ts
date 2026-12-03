@@ -23,7 +23,7 @@ export interface Lesson {
   check: string;
   start: string;
   moves: Move[];
-  hints: { from: number; text: string }[];
+  hints: { from: number; text: string; colors?: Face[] }[];
 }
 
 const home = decode(3, solved(3));
@@ -84,15 +84,23 @@ export function teach(size: Size, stickers: string): Lesson[] {
   const goal = colorFrame(size, stickers);
   const color = (face: string) =>
     palette[goal["URFDLB".indexOf(face)]].name.toLowerCase();
+  const pieceColors = (slot: string) =>
+    Array.from(slot, (f) => goal["URFDLB".indexOf(f)]);
   const location = (slot: string) =>
-    Array.from(slot, (f) => faceNames[f as Face].toLowerCase()).join("–");
+    Array.from(slot, (f) =>
+      f === "D"
+        ? "bottom"
+        : f === "U"
+          ? "top"
+          : faceNames[f as Face].toLowerCase(),
+    ).join("–");
   function stage(title: string, method: string, check: string) {
     lesson = { title, method, check, start: board, moves: [], hints: [] };
     lessons.push(lesson);
   }
-  function apply(actions: Action[], hint: string) {
+  function apply(actions: Action[], hint: string, colors?: Face[]) {
     if (!actions.length) return;
-    lesson.hints.push({ from: lesson.moves.length, text: hint });
+    lesson.hints.push({ from: lesson.moves.length, text: hint, colors });
     for (const action of actions) {
       state = applyPieces(state, action.effect);
       board = replay(size, board, action.moves);
@@ -105,7 +113,6 @@ export function teach(size: Size, stickers: string): Lesson[] {
     const names = kind === "edge" ? edgeSlots : cornerSlots;
     const fixed: number[] = [];
     for (const id of ids) {
-      const slot = state[perm].indexOf(id);
       const safe = actions.filter((a) =>
         fixed.every(
           (i) => a.effect[perm][i] === i && a.effect[orient][i] === 0,
@@ -118,9 +125,8 @@ export function teach(size: Size, stickers: string): Lesson[] {
       const colors = Array.from(names[id], color).join(" / ");
       apply(
         path,
-        slot === id
-          ? `The ${colors} ${kind} is in its ${location(names[id])} slot facing the wrong way. Follow it out and back in.`
-          : `Find the ${colors} ${kind} at ${location(names[slot])}. Follow it into the ${location(names[id])} slot.`,
+        `Follow the ring on the ${colors} ${kind}. Bring it into the ${location(names[id])} slot with its ${color(names[id][0])} sticker facing ${faceNames[names[id][0] as Face].toLowerCase()}.`,
+        pieceColors(names[id]),
       );
       fixed.push(id);
     }
@@ -129,15 +135,15 @@ export function teach(size: Size, stickers: string): Lesson[] {
   if (size === 3) {
     stage(
       "Build the bottom cross",
-      `Find the four edges containing ${color("D")}. Match each edge’s other sticker to its side center, then bring the edge down.`,
+      `An edge has two stickers. Find the four edges containing ${color("D")}. Match each edge’s other sticker to its side center, then bring the edge down.`,
       "A cross surrounds the bottom center. Its four side stickers match their centers.",
     );
     place("edge", [5, 4, 7, 6], [...top, ...lift]);
   }
   stage(
-    "Finish the first layer",
+    size === 2 ? "Build the bottom layer" : "Finish the first layer",
     size === 2
-      ? `Use the down–back–left corner as your reference. Its bottom sticker is ${color("D")}. Match the two side colors of each neighboring corner to build a band around the bottom.`
+      ? `Each piece is a corner with three stickers. Build around the corner at the back left of the bottom layer. Its ${color("D")} sticker tells you which color to gather on the bottom.`
       : `Find a corner containing ${color("D")}. Bring it above its matching side colors. Open the slot, turn the top, then close the slot to restore the cross.`,
     "The bottom face is one color. On each side, all the stickers in the bottom row match one another.",
   );
@@ -194,12 +200,16 @@ export function teach(size: Size, stickers: string): Lesson[] {
     size === 2 ? [...top, ...cycleCorners] : cycleCorners,
     (p) => p.cp.slice(0, 4).join(","),
   )) {
-    apply(
-      [a],
-      a.moves.length === 1
-        ? "Line up the top layer with the bottom layer."
-        : `Watch the ${location(cornerSlots[a.effect.cp.findIndex((p, i) => p === i)])} corner. It keeps its slot while the other three change places.`,
-    );
+    if (a.moves.length === 1) {
+      apply([a], "Line up the top layer with the bottom layer.");
+    } else {
+      const fixed = a.effect.cp.findIndex((p, i) => p === i);
+      apply(
+        [a],
+        `Watch the marked ${location(cornerSlots[fixed])} corner. It returns to its slot while the other three change places.`,
+        pieceColors(cornerSlots[state.cp[fixed]]),
+      );
+    }
   }
   stage(
     "Turn the last corners",
@@ -213,6 +223,7 @@ export function teach(size: Size, stickers: string): Lesson[] {
         apply(
           Array<Action>(times).fill(twistPair),
           `Work on the up–right–front corner. Do all four turns of R′ D′ R D ${times * 2} times to bring ${color("U")} to the top.`,
+          pieceColors(cornerSlots[state.cp[0]]),
         );
       }
       apply(

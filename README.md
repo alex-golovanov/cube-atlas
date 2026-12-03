@@ -32,7 +32,7 @@ Open the [3×3 demo](http://127.0.0.1:4328/) or the [Pocket Cube demo](http://12
 
 Select **Guide** at any point to learn from the cube currently on screen. The [3×3 guide](http://127.0.0.1:4328/?mode=guide) teaches the bottom cross, first layer, middle edges and last layer in seven stages. The [Pocket Cube guide](http://127.0.0.1:4328/?size=2&mode=guide) teaches three corner stages. Both work with your own sticker entry.
 
-Each stage explains what to look for and how to recognize success. Step through its turns or press **Play**, which pauses at the end of the stage. Compare your cube with the checkpoint, then select **Next stage**. Use the stage menu to revisit an example. Switching back to **Solver** restores your previous move.
+Each stage explains what to look for and how to recognize success. Step through its turns or press **Play**, which pauses at the end of the stage. Compare your cube with the checkpoint, then select **Next stage**. Select a stage by name to load its starting position. **See bottom** shows the underside and **Front view** restores the starting view. During piece-placement steps, **Find marked piece** turns the view toward the ring on the target edge or corner. These controls move only the camera. Switching back to **Solver** restores your previous move.
 
 On a tablet, select **Full screen** in either mode and rotate the device to suit your grip. **Exit full screen** returns to the page at the same move. When native full screen is unavailable, the player expands to its browser viewport. Inside an embed, that fallback fills the frame.
 

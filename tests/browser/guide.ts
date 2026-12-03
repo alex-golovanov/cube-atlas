@@ -28,9 +28,17 @@ try {
   const stages = (n: number) =>
     page.waitForFunction(
       (n: number) =>
-        document.querySelectorAll("#lesson-select option").length === n,
+        document.querySelectorAll("#stage-list button").length === n,
       n,
     );
+  const stageIndex = () =>
+    page
+      .locator("#stage-list button")
+      .evaluateAll((buttons: Element[]) =>
+        buttons.findIndex((b) => b.hasAttribute("aria-current")),
+      );
+  const chooseStage = (i: number) =>
+    page.locator("#stage-list button").nth(i).click();
   const fit = () =>
     page.evaluate(() => {
       const main = document.querySelector("main");
@@ -71,36 +79,65 @@ try {
   await count(total);
   assert.equal(await el("play").textContent(), "Play");
   assert.equal(await el("lesson-focus-label").textContent(), "Check your cube");
-  assert.equal(await el("lesson-select").inputValue(), "0");
+  assert.equal(await stageIndex(), 0);
   await el("fullscreen").click();
   await expanded(false);
   await page.setViewportSize({ width: 768, height: 1024 });
   await el("fullscreen").click();
   await expanded(true);
   assert.ok(await fit());
-  await el("lesson-next").click();
-  assert.equal(await el("lesson-select").inputValue(), "1");
-  await el("lesson-select").selectOption("6");
+  assert.equal(await el("next-label").textContent(), "Next stage");
+  await el("next").tap();
+  assert.equal(await stageIndex(), 1);
+  await chooseStage(6);
   await el("lesson-back").click();
-  assert.equal(await el("lesson-select").inputValue(), "5");
+  assert.equal(await stageIndex(), 5);
   await el("fullscreen").click();
   await expanded(false);
-  assert.equal(await el("lesson-select").inputValue(), "5");
+  assert.equal(await stageIndex(), 5);
   await el("size2").click();
   await stages(3);
   assert.equal(await el("model-name").textContent(), "Pocket cube");
+  assert.equal(new URL(page.url()).searchParams.get("size"), "2");
+  await page.reload();
+  await stages(3);
+  assert.ok(await el("learn-mode").isChecked());
+  const faceLabels = () => page.locator(".view-face:visible").allTextContents();
+  assert.deepEqual((await faceLabels()).sort(), ["Front", "Right", "Top"]);
+  await el("bottom-view").tap();
+  assert.deepEqual((await faceLabels()).sort(), ["Back", "Bottom", "Left"]);
+  await el("front-view").tap();
+  assert.ok(await el("piece-view").isVisible());
+  await el("piece-view").tap();
+  assert.equal((await faceLabels()).length, 3);
+  for (let i = 0; i < 3; i++) {
+    assert.equal(await stageIndex(), i);
+    const turns = await page.locator("#steps button").count();
+    for (let j = 1; j <= turns; j++) {
+      await el("next").tap();
+      await count(j);
+    }
+    if (i < 2) await el("next").tap();
+  }
+  assert.match(await el("turn-name").textContent(), /Solved/);
+  await page.locator("#stage-list button").first().focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await stageIndex(), 0);
+  await el("learn-mode").focus();
+  await page.keyboard.press("ArrowLeft");
+  assert.ok(await el("solver-mode").isChecked());
   await el("solver-mode").click();
   await el("mode-edit").click();
   await page.locator("#entry-tools summary").click();
   await el("colors").fill("bad");
   await el("learn-mode").click();
-  assert.equal(await el("learn-mode").getAttribute("aria-pressed"), "false");
+  assert.equal(await el("learn-mode").isChecked(), false);
   assert.match(await el("status").textContent(), /exactly 24/);
   await el("colors").fill("WGWG RRRR GYGY YBYB OOOO WBWB");
   await el("learn-mode").click();
   await stages(3);
   for (let i = 0; i < 3; i++) {
-    await el("lesson-select").selectOption(String(i));
+    await chooseStage(i);
     const steps = page.locator("#steps button");
     if (await steps.count()) {
       await steps.last().click();
@@ -119,7 +156,13 @@ try {
     .getByText("Your cube is already solved.", { exact: true })
     .first()
     .waitFor();
-  assert.equal(await el("lesson-select").isVisible(), false);
+  assert.equal(await el("stage-nav").isVisible(), false);
+
+  await el("practice-example").tap();
+  await stages(3);
+  assert.ok(await el("learn-mode").isChecked());
+  await el("next").tap();
+  await count(1);
 
   // Simulate a host policy rejecting the native request. Each mode must remain operable.
   await page.addInitScript(() => {
