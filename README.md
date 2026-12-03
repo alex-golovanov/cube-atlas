@@ -30,7 +30,14 @@ Open the [3×3 demo](http://127.0.0.1:4328/) or the [Pocket Cube demo](http://12
 
 ## Learn the method
 
-Select **Guide** at any point to learn from the cube currently on screen. The [3×3 guide](http://127.0.0.1:4328/?mode=guide) teaches the bottom cross, first layer, middle edges and last layer in seven stages. The [Pocket Cube guide](http://127.0.0.1:4328/?size=2&mode=guide) teaches three corner stages. Both work with your own sticker entry.
+Select **Guide** to learn from the cube on screen. Under **Method**, choose the approach you want to practice. Changing methods restarts the lesson from the guide’s original stickers.
+
+| Puzzle | Beginner (default) | Alternative |
+| --- | --- | --- |
+| 3×3 | [Layer by layer](http://127.0.0.1:4328/?mode=guide) builds the bottom cross, first layer, middle edges and last layer in seven stages. | [CFOP](http://127.0.0.1:4328/?mode=guide&method=cfop) builds the cross, inserts four corner–edge pairs, orients the top and permutes its pieces. This teaching version uses a small set of repeatable last-layer patterns. |
+| 2×2 | [Layer by layer](http://127.0.0.1:4328/?size=2&mode=guide) completes the bottom layer, places the top corners and turns them into position. | [Ortega](http://127.0.0.1:4328/?size=2&mode=guide&method=ortega) builds one face, orients the opposite face and uses matching bars to recognize the final permutation of both layers. |
+
+For background on the methods, see [J Perm’s CFOP tutorial](https://www.jperm.net/3x3/cfop) and the [Ortega algorithm sheets](https://speedcubedb.com/p/2x2/OrtegaPBL).
 
 Each stage explains what to look for and how to recognize success. Step through its turns or press **Play**, which pauses at the end of the stage. Compare your cube with the checkpoint, then select **Next stage**. Open **Stages** above the cube and select a stage by name to load its starting position. **See bottom** shows the underside and **Front view** restores the starting view. During piece-placement steps, **Find marked piece** turns the view toward the ring on the target edge or corner. These controls move only the camera. Switching back to **Solver** restores your previous move.
 

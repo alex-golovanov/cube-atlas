@@ -235,6 +235,60 @@ try {
       }
     }
   }
+  await page.setViewportSize({ width: 768, height: 1024 });
+  for (const [size, method, stageCount] of [
+    [3, "cfop", 4],
+    [2, "ortega", 3],
+  ] as const) {
+    await page.goto(new URL(`?mode=guide&size=${size}`, demo).href);
+    await el("method-alternative").check();
+    await stages(stageCount);
+    assert.equal(new URL(page.url()).searchParams.get("method"), method);
+    await page.reload();
+    await stages(stageCount);
+    assert.ok(await el("method-alternative").isChecked());
+    assert.match(
+      await el("method-summary").textContent(),
+      new RegExp(method, "i"),
+    );
+    for (let i = 0; i < stageCount; i++) {
+      await chooseStage(i);
+      if (await stageMoves.count()) {
+        await stageMoves.last().click();
+        await count(await stageMoves.count());
+      }
+    }
+    assert.match(await el("turn-name").textContent(), /Solved/);
+    await el("method-beginner").check();
+    await stages(size === 2 ? 3 : 7);
+    await count(0);
+    assert.equal(await stageIndex(), 0);
+    assert.equal(new URL(page.url()).searchParams.has("method"), false);
+    await el("next").click();
+    await count(1);
+    await el("method-alternative").check();
+    await stages(stageCount);
+    await count(0);
+    await el("solver-mode").check();
+    assert.equal(await el("guide-methods").isVisible(), false);
+    assert.equal(await el("stage-nav").isVisible(), false);
+  }
+  await el("mode-edit").click();
+  await page.locator("#entry-tools summary").click();
+  const physical = "WGWG RRRR GYGY YBYB OOOO WBWB";
+  await el("colors").fill(physical);
+  await el("learn-mode").check();
+  await stages(3);
+  assert.ok(await el("method-alternative").isChecked());
+  await el("next").tap();
+  await count(1);
+  await el("method-beginner").check();
+  await stages(3);
+  await el("method-alternative").check();
+  await count(0);
+  assert.ok(await el("method-alternative").isChecked());
+  await el("solver-mode").check();
+  assert.equal(await el("colors").inputValue(), physical);
   assert.deepEqual(errors, []);
   console.log(
     `Guide stages, physical input, restoration, tablet rotation and fullscreen passed (native entry: ${native}).`,

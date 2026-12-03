@@ -1,4 +1,10 @@
 import type { Lesson } from "./cube/guide";
+import {
+  alternative,
+  type GuideMethod,
+  methods,
+  validMethod,
+} from "./cube/guide-methods";
 import { colorFrame, decode } from "./cube/pieces";
 import {
   type Face,
@@ -35,6 +41,12 @@ const drafts = { 2: solved(2), 3: solved(3) };
 const pendingColors: Partial<Record<Size, string>> = {};
 let size: Size =
   new URLSearchParams(location.search).get("size") === "2" ? 2 : 3;
+const selectedMethods: Record<Size, GuideMethod> = {
+  2: "beginner",
+  3: "beginner",
+};
+const requestedMethod = new URLSearchParams(location.search).get("method");
+if (validMethod(size, requestedMethod)) selectedMethods[size] = requestedMethod;
 let editing = false,
   color: Face = "U";
 let initial = examples[size],
@@ -61,6 +73,7 @@ let stage = 0;
 let savedGuide:
   | {
       size: Size;
+      method: GuideMethod;
       origin: string;
       lessons: Lesson[];
       stage: number;
@@ -482,7 +495,12 @@ function findSolution(follow = false) {
         cue?.scrollIntoView({ block: "center" });
       }
     };
-    worker.postMessage({ size, stickers: initial, guide: learning });
+    worker.postMessage({
+      size,
+      stickers: initial,
+      guide: learning,
+      method: selectedMethods[size],
+    });
   } catch {
     failed("The solver could not start. Try solving again.");
   }
@@ -491,6 +509,8 @@ function showMode() {
   get<HTMLInputElement>("solver-mode").checked = !learning;
   get<HTMLInputElement>("learn-mode").checked = learning;
   get("orientation").hidden = !learning;
+  get("guide-methods").hidden = !learning;
+  if (!learning) get("stage-nav").hidden = true;
   view.guide(learning);
   get("solver-actions").hidden = learning;
   get("setup").hidden = learning;
@@ -556,6 +576,7 @@ function startLessons(
       return item;
     }),
   );
+  button("stage-open").disabled = !plan.length;
   get("stage-nav").hidden = !plan.length;
   openStage(index, position);
 }
@@ -588,6 +609,16 @@ function beginGuide() {
   guideOrigin = current;
   learning = true;
   showMode();
+  loadMethod(true);
+}
+function loadMethod(resume = false) {
+  const method = selectedMethods[size];
+  const info = methods[method];
+  get("method-summary").textContent = `${info.name} · ${info.summary}`;
+  get("alternative-name").textContent = methods[alternative(size)].name;
+  get<HTMLInputElement>("method-beginner").checked = method === "beginner";
+  get<HTMLInputElement>("method-alternative").checked = method !== "beginner";
+  view.target("");
   const frame = colorFrame(size, guideOrigin);
   const name = (i: number) => palette[frame[i]].name.toLowerCase();
   get("hold-cube").textContent =
@@ -595,7 +626,12 @@ function beginGuide() {
       ? `Hold the ${name(2)} center toward you and the ${name(0)} center on top. The ${name(3)} center faces the table.`
       : `At the start, hold the ${name(3)}, ${name(5)} and ${name(4)} corner at the back left. Its ${name(3)} sticker faces the table, ${name(5)} faces away and ${name(4)} faces left.`;
   button("piece-view").hidden = true;
-  if (savedGuide?.size === size && savedGuide.origin === current) {
+  if (
+    resume &&
+    savedGuide?.size === size &&
+    savedGuide.origin === guideOrigin &&
+    savedGuide.method === method
+  ) {
     startLessons(savedGuide.lessons, savedGuide.stage, savedGuide.cursor);
     return;
   }
@@ -605,7 +641,8 @@ function beginGuide() {
   get("lesson-method").textContent = "";
   get("lesson-check").hidden = true;
   get("lesson-focus").hidden = true;
-  get("stage-nav").hidden = true;
+  get("stage-nav").hidden = uniform(size, guideOrigin);
+  button("stage-open").disabled = true;
   get("stage-number").textContent = "";
   get("stage-list").replaceChildren();
   button("lesson-back").disabled = button("lesson-next").disabled = true;
@@ -614,7 +651,14 @@ function beginGuide() {
 function leaveGuide() {
   if (!learning || !savedSolver) return;
   if (lessons)
-    savedGuide = { size, origin: guideOrigin, lessons, stage, cursor };
+    savedGuide = {
+      size,
+      method: selectedMethods[size],
+      origin: guideOrigin,
+      lessons,
+      stage,
+      cursor,
+    };
   cancel();
   learning = false;
   showMode();
@@ -775,6 +819,14 @@ button("guide-close").onclick = () => get<HTMLDialogElement>("guide").close();
 makePalette();
 load();
 if (document.getElementById("learn-mode")) {
+  for (const id of ["method-beginner", "method-alternative"]) {
+    get<HTMLInputElement>(id).onchange = () => {
+      selectedMethods[size] =
+        id === "method-beginner" ? "beginner" : alternative(size);
+      loadMethod();
+      syncLocation();
+    };
+  }
   get<HTMLInputElement>("learn-mode").onchange = () => {
     beginGuide();
     get<HTMLInputElement>("solver-mode").checked = !learning;
@@ -811,5 +863,8 @@ function syncLocation() {
   else url.searchParams.delete("size");
   if (learning) url.searchParams.set("mode", "guide");
   else url.searchParams.delete("mode");
+  if (learning && selectedMethods[size] !== "beginner")
+    url.searchParams.set("method", selectedMethods[size]);
+  else url.searchParams.delete("method");
   history.replaceState(history.state, "", url);
 }

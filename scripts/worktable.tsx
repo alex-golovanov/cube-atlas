@@ -94,6 +94,23 @@ function Masthead() {
             <input id="learn-mode" type="radio" name="player-mode" /> Guide
           </label>
         </fieldset>
+        <fieldset className="player-modes" id="guide-methods" hidden>
+          <legend className="sr">Teaching method</legend>
+          <span aria-hidden="true">Method</span>
+          <label>
+            <input
+              id="method-beginner"
+              type="radio"
+              name="method"
+              defaultChecked
+            />{" "}
+            Beginner
+          </label>
+          <label>
+            <input id="method-alternative" type="radio" name="method" />{" "}
+            <span id="alternative-name" />
+          </label>
+        </fieldset>
         <div id="solver-actions">
           <span className="source" id="source-name">
             Example
@@ -286,6 +303,7 @@ function MoveGuide() {
 function LessonPanel() {
   return (
     <aside id="lesson-panel" aria-label="Solving guide" hidden>
+      <p id="method-summary" />
       <p className="meta" id="stage-number" />
       <h2 id="lesson-title">Preparing your guide…</h2>
       <p id="lesson-method" />
