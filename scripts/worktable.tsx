@@ -1,11 +1,15 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { Button } from "./ui/button";
-import { ButtonGroup } from "./ui/button-group";
+import { ButtonGroup, SegmentedControl } from "./ui/button-group";
 import { Textarea } from "./ui/textarea";
 
 const paths = {
   previous: "M15 5l-7 7 7 7",
   next: "M9 5l7 7-7 7",
+  play: "M7 4.5 20 12 7 19.5z",
+  pause: "M8 5v14m8-14v14",
+  arrowLeft: "M20 12H4m7-7-7 7 7 7",
+  arrowRight: "M4 12h16m-7-7 7 7-7 7",
   reset: "M4 10a8 8 0 1 1 1 7M4 4v6h6",
   edit: "M3 15v6h6l12-12-6-6zM12 6l6 6",
   shuffle:
@@ -50,14 +54,14 @@ function Masthead() {
           <h1>Cube solver</h1>
         </div>
         <div className="mast-tools">
-          <ButtonGroup className="sizes" aria-label="Cube size">
+          <SegmentedControl label="Cube size">
             <Button variant="toggle" id="size3" aria-label="3×3 Standard cube">
               3×3
             </Button>
             <Button variant="toggle" id="size2" aria-label="2×2 Pocket Cube">
               2×2
             </Button>
-          </ButtonGroup>
+          </SegmentedControl>
           <Button
             id="guide-open"
             variant="ghost"
@@ -79,38 +83,29 @@ function Masthead() {
         </div>
       </header>
       <div className="toolbar">
-        <fieldset className="player-modes">
-          <legend className="sr">Player mode</legend>
-          <label>
-            <input
-              id="solver-mode"
-              type="radio"
-              name="player-mode"
-              defaultChecked
-            />{" "}
+        <SegmentedControl label="Player mode">
+          <Button variant="toggle" id="solver-mode" aria-pressed="true">
             Solver
-          </label>
-          <label>
-            <input id="learn-mode" type="radio" name="player-mode" /> Guide
-          </label>
-        </fieldset>
-        <fieldset className="player-modes" id="guide-methods" hidden>
-          <legend className="sr">Teaching method</legend>
-          <span aria-hidden="true">Method</span>
-          <label>
-            <input
-              id="method-beginner"
-              type="radio"
-              name="method"
-              defaultChecked
-            />{" "}
-            Beginner
-          </label>
-          <label>
-            <input id="method-alternative" type="radio" name="method" />{" "}
-            <span id="alternative-name" />
-          </label>
-        </fieldset>
+          </Button>
+          <Button variant="toggle" id="learn-mode" aria-pressed="false">
+            Guide
+          </Button>
+        </SegmentedControl>
+        <div id="guide-methods" hidden>
+          <span>Method</span>
+          <SegmentedControl label="Teaching method">
+            <Button variant="toggle" id="method-beginner" aria-pressed="true">
+              Beginner
+            </Button>
+            <Button
+              variant="toggle"
+              id="method-alternative"
+              aria-pressed="false"
+            >
+              CFOP
+            </Button>
+          </SegmentedControl>
+        </div>
         <div id="solver-actions">
           <span className="source" id="source-name">
             Example
@@ -130,10 +125,12 @@ function Masthead() {
           Stages
         </Button>
         <Button id="lesson-back" variant="ghost" disabled>
+          <Icon name="arrowLeft" />
           Previous stage
         </Button>
         <Button id="lesson-next" variant="ghost" disabled>
           Next stage
+          <Icon name="arrowRight" />
         </Button>
       </nav>
       <p className="screen-notice" id="screen-notice" role="status" hidden>
@@ -172,16 +169,34 @@ function Playback() {
       </div>
       <div className="transport">
         <ButtonGroup className="buttons" aria-label="Move playback">
-          <Button id="prev" variant="outline" disabled>
+          <Button
+            id="prev"
+            variant="outline"
+            aria-label="Previous move"
+            title="Previous move"
+            disabled
+          >
             <Icon name="previous" />
-            Previous
           </Button>
-          <Button id="play" disabled>
-            Play
+          <Button id="play" aria-label="Play" title="Play" disabled>
+            <span id="icon-play">
+              <Icon name="play" />
+            </span>
+            <span id="icon-pause" hidden>
+              <Icon name="pause" />
+            </span>
+            <span id="icon-retry" hidden>
+              <Icon name="reset" />
+            </span>
           </Button>
-          <Button id="next" variant="outline" disabled>
+          <Button
+            id="next"
+            variant="outline"
+            aria-label="Next move"
+            title="Next move"
+            disabled
+          >
             <Icon name="next" />
-            <span id="next-label">Next</span>
           </Button>
         </ButtonGroup>
         <span className="count mono" id="count"></span>

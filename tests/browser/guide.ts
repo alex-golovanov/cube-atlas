@@ -51,6 +51,23 @@ try {
       );
     });
   await page.goto(demo.href);
+  assert.equal(await page.locator("input[type=radio]").count(), 0);
+  assert.equal(
+    await page
+      .locator(".transport button")
+      .allTextContents()
+      .then((labels: string[]) => labels.join("").trim()),
+    "",
+  );
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  assert.ok(await el("icon-pause").isVisible());
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await count(1);
+  await page
+    .getByRole("button", { name: "Previous move", exact: true })
+    .click();
+  await count(0);
+  assert.ok(await el("icon-play").isVisible());
   await el("next").click();
   await count(1);
   await el("fullscreen").click();
@@ -79,7 +96,7 @@ try {
   await count(total - 1);
   await el("play").click();
   await count(total);
-  assert.equal(await el("play").textContent(), "Play");
+  assert.equal(await el("play").getAttribute("aria-label"), "Play");
   assert.equal(await el("lesson-focus-label").textContent(), "Check your cube");
   assert.equal(await stageIndex(), 0);
   await el("fullscreen").click();
@@ -88,7 +105,7 @@ try {
   await el("fullscreen").click();
   await expanded(true);
   assert.ok(await fit());
-  assert.equal(await el("next-label").textContent(), "Next stage");
+  assert.equal(await el("next").getAttribute("aria-label"), "Next stage");
   await el("next").tap();
   assert.equal(await stageIndex(), 1);
   await chooseStage(6);
@@ -103,7 +120,7 @@ try {
   assert.equal(new URL(page.url()).searchParams.get("size"), "2");
   await page.reload();
   await stages(3);
-  assert.ok(await el("learn-mode").isChecked());
+  assert.equal(await el("learn-mode").getAttribute("aria-pressed"), "true");
   const faceLabels = () => page.locator(".view-face:visible").allTextContents();
   assert.deepEqual((await faceLabels()).sort(), ["Front", "Right", "Top"]);
   await el("bottom-view").tap();
@@ -128,13 +145,13 @@ try {
   assert.equal(await stageIndex(), 0);
   await el("learn-mode").focus();
   await page.keyboard.press("ArrowLeft");
-  assert.ok(await el("solver-mode").isChecked());
+  assert.equal(await el("solver-mode").getAttribute("aria-pressed"), "true");
   await el("solver-mode").click();
   await el("mode-edit").click();
   await page.locator("#entry-tools summary").click();
   await el("colors").fill("bad");
   await el("learn-mode").click();
-  assert.equal(await el("learn-mode").isChecked(), false);
+  assert.equal(await el("learn-mode").getAttribute("aria-pressed"), "false");
   assert.match(await el("status").textContent(), /exactly 24/);
   await el("colors").fill("WGWG RRRR GYGY YBYB OOOO WBWB");
   await el("learn-mode").click();
@@ -163,7 +180,7 @@ try {
 
   await el("practice-example").tap();
   await stages(3);
-  assert.ok(await el("learn-mode").isChecked());
+  assert.equal(await el("learn-mode").getAttribute("aria-pressed"), "true");
   await el("next").tap();
   await count(1);
 
@@ -241,12 +258,15 @@ try {
     [2, "ortega", 3],
   ] as const) {
     await page.goto(new URL(`?mode=guide&size=${size}`, demo).href);
-    await el("method-alternative").check();
+    await el("method-alternative").click();
     await stages(stageCount);
     assert.equal(new URL(page.url()).searchParams.get("method"), method);
     await page.reload();
     await stages(stageCount);
-    assert.ok(await el("method-alternative").isChecked());
+    assert.equal(
+      await el("method-alternative").getAttribute("aria-pressed"),
+      "true",
+    );
     assert.match(
       await el("method-summary").textContent(),
       new RegExp(method, "i"),
@@ -259,17 +279,17 @@ try {
       }
     }
     assert.match(await el("turn-name").textContent(), /Solved/);
-    await el("method-beginner").check();
+    await el("method-beginner").click();
     await stages(size === 2 ? 3 : 7);
     await count(0);
     assert.equal(await stageIndex(), 0);
     assert.equal(new URL(page.url()).searchParams.has("method"), false);
     await el("next").click();
     await count(1);
-    await el("method-alternative").check();
+    await el("method-alternative").click();
     await stages(stageCount);
     await count(0);
-    await el("solver-mode").check();
+    await el("solver-mode").click();
     assert.equal(await el("guide-methods").isVisible(), false);
     assert.equal(await el("stage-nav").isVisible(), false);
   }
@@ -277,17 +297,23 @@ try {
   await page.locator("#entry-tools summary").click();
   const physical = "WGWG RRRR GYGY YBYB OOOO WBWB";
   await el("colors").fill(physical);
-  await el("learn-mode").check();
+  await el("learn-mode").click();
   await stages(3);
-  assert.ok(await el("method-alternative").isChecked());
+  assert.equal(
+    await el("method-alternative").getAttribute("aria-pressed"),
+    "true",
+  );
   await el("next").tap();
   await count(1);
-  await el("method-beginner").check();
+  await el("method-beginner").click();
   await stages(3);
-  await el("method-alternative").check();
+  await el("method-alternative").click();
   await count(0);
-  assert.ok(await el("method-alternative").isChecked());
-  await el("solver-mode").check();
+  assert.equal(
+    await el("method-alternative").getAttribute("aria-pressed"),
+    "true",
+  );
+  await el("solver-mode").click();
   assert.equal(await el("colors").inputValue(), physical);
   assert.deepEqual(errors, []);
   console.log(

@@ -12,3 +12,17 @@ export function ButtonGroup(props: ComponentProps<"div">) {
     />
   );
 }
+
+export function SegmentedControl({
+  label,
+  children,
+}: {
+  label: string;
+  children: ComponentProps<"div">["children"];
+}) {
+  return (
+    <ButtonGroup className="segments" aria-label={label}>
+      {children}
+    </ButtonGroup>
+  );
+}

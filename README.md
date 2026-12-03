@@ -26,7 +26,7 @@ bun install --frozen-lockfile --ignore-scripts
 bun run dev
 ```
 
-Open the [3×3 demo](http://127.0.0.1:4328/) or the [Pocket Cube demo](http://127.0.0.1:4328/?size=2). Both open with a five-move example. Press **Next** to see the first turn, **Previous** to undo it or **Play** to follow the sequence. Select any move to replay it. Drag the cube to look around, or focus it and use the arrow keys.
+Open the [3×3 demo](http://127.0.0.1:4328/) or the [Pocket Cube demo](http://127.0.0.1:4328/?size=2). Both open with a five-move example. Under the cube, tap **›** for the next move, **‹** to undo a move, or **▶** to play the sequence. Select any move to replay it. Drag the cube to look around, or focus it and use the arrow keys.
 
 ## Learn the method
 

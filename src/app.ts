@@ -314,12 +314,15 @@ function playback() {
     lessons &&
     stage + 1 < lessons.length;
   button("next").disabled = requested >= total && !nextStage;
-  get("next-label").textContent = nextStage ? "Next stage" : "Next";
-  button("play").textContent = retrySolve
-    ? "Retry solve"
-    : playing
-      ? "Pause"
-      : "Play";
+  const nextLabel = nextStage ? "Next stage" : "Next move";
+  button("next").setAttribute("aria-label", nextLabel);
+  button("next").title = nextLabel;
+  const playLabel = retrySolve ? "Retry solve" : playing ? "Pause" : "Play";
+  button("play").setAttribute("aria-label", playLabel);
+  button("play").title = playLabel;
+  get("icon-play").hidden = retrySolve || playing;
+  get("icon-pause").hidden = retrySolve || !playing;
+  get("icon-retry").hidden = !retrySolve;
   button("play").disabled = !retrySolve && !playing && destination >= total;
   button("solve").disabled = working;
   if (learning) {
@@ -506,8 +509,8 @@ function findSolution(follow = false) {
   }
 }
 function showMode() {
-  get<HTMLInputElement>("solver-mode").checked = !learning;
-  get<HTMLInputElement>("learn-mode").checked = learning;
+  pressed(button("solver-mode"), !learning);
+  pressed(button("learn-mode"), learning);
   get("orientation").hidden = !learning;
   get("guide-methods").hidden = !learning;
   if (!learning) get("stage-nav").hidden = true;
@@ -615,9 +618,9 @@ function loadMethod(resume = false) {
   const method = selectedMethods[size];
   const info = methods[method];
   get("method-summary").textContent = `${info.name} · ${info.summary}`;
-  get("alternative-name").textContent = methods[alternative(size)].name;
-  get<HTMLInputElement>("method-beginner").checked = method === "beginner";
-  get<HTMLInputElement>("method-alternative").checked = method !== "beginner";
+  button("method-alternative").textContent = methods[alternative(size)].name;
+  pressed(button("method-beginner"), method === "beginner");
+  pressed(button("method-alternative"), method !== "beginner");
   view.target("");
   const frame = colorFrame(size, guideOrigin);
   const name = (i: number) => palette[frame[i]].name.toLowerCase();
@@ -816,24 +819,52 @@ button("configure").onclick = () => {
 button("guide-open").onclick = () =>
   get<HTMLDialogElement>("guide").showModal();
 button("guide-close").onclick = () => get<HTMLDialogElement>("guide").close();
+for (const group of document.querySelectorAll<HTMLElement>(".segments")) {
+  group.addEventListener("keydown", (event) => {
+    if (!(event.target instanceof HTMLButtonElement)) return;
+    const items = Array.from(
+      group.querySelectorAll<HTMLButtonElement>("button:enabled"),
+    );
+    const index = items.indexOf(event.target);
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight":
+        next = (index + 1) % items.length;
+        break;
+      case "ArrowLeft":
+        next = (index + items.length - 1) % items.length;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = items.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    items[next].focus();
+    items[next].click();
+  });
+}
 makePalette();
 load();
 if (document.getElementById("learn-mode")) {
   for (const id of ["method-beginner", "method-alternative"]) {
-    get<HTMLInputElement>(id).onchange = () => {
-      selectedMethods[size] =
-        id === "method-beginner" ? "beginner" : alternative(size);
+    button(id).onclick = () => {
+      const method = id === "method-beginner" ? "beginner" : alternative(size);
+      if (method === selectedMethods[size]) return;
+      selectedMethods[size] = method;
       loadMethod();
       syncLocation();
     };
   }
-  get<HTMLInputElement>("learn-mode").onchange = () => {
+  button("learn-mode").onclick = () => {
     beginGuide();
-    get<HTMLInputElement>("solver-mode").checked = !learning;
-    get<HTMLInputElement>("learn-mode").checked = learning;
     syncLocation();
   };
-  get<HTMLInputElement>("solver-mode").onchange = () => {
+  button("solver-mode").onclick = () => {
     leaveGuide();
     syncLocation();
   };
