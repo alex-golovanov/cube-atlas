@@ -201,9 +201,11 @@ function Playback() {
         </ButtonGroup>
         <span className="count mono" id="count"></span>
       </div>
-      <div className="meter" id="meter" aria-hidden="true"></div>
       <section className="sequence">
-        <h3>Move sequence</h3>
+        <h3>
+          Move sequence
+          <span className="meter" id="meter" aria-hidden="true"></span>
+        </h3>
         <fieldset id="steps" aria-label="Jump to a move"></fieldset>
       </section>
       <div id="orientation" hidden>

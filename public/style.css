@@ -300,9 +300,10 @@ h3 {
   stroke-width: 3;
 }
 .meter {
-  height: 3px;
+  width: min(30%, 120px);
+  height: 5px;
+  border-radius: 5px;
   background: var(--border-c);
-  margin-top: 14px;
   position: relative;
   overflow: hidden;
 }
@@ -339,9 +340,17 @@ h3 {
   line-height: 1.2;
 }
 .sequence {
-  margin-top: 21px;
+  margin-top: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: color-mix(in oklch, var(--bg) 94%, var(--fg));
 }
 .sequence h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 10px;
 }
 #steps {
@@ -352,8 +361,7 @@ h3 {
 .move-step {
   position: relative;
   min-width: 44px;
-  background: var(--surface);
-  border: 1px solid var(--border-c);
+  background: var(--bg);
   border-radius: 6px;
   font-size: 15px;
 }
@@ -745,7 +753,8 @@ textarea {
 [data-learning] #steps {
   flex-wrap: nowrap;
   overflow-x: auto;
-  padding: 4px;
+  margin-inline: -6px;
+  padding: 6px;
   height: 64px;
   align-items: flex-start;
   scrollbar-width: thin;
