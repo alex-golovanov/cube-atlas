@@ -82,6 +82,8 @@ export class CubeView {
   private pitch = 23;
   private yaw = -34;
   private frame = 0;
+  private observer = new ResizeObserver(() => this.resize());
+  private disposed = false;
   private finish?: () => void;
 
   private guiding = false;
@@ -113,7 +115,8 @@ export class CubeView {
       this.renderer.domElement.addEventListener(
         "webglcontextlost",
         () => {
-          if (!(this.renderer instanceof WebGLRenderer)) return;
+          if (this.disposed || !(this.renderer instanceof WebGLRenderer))
+            return;
           this.renderer.dispose();
           this.renderer.domElement.remove();
           this.renderer = new CSS3DRenderer();
@@ -126,7 +129,7 @@ export class CubeView {
         { once: true },
       );
     }
-    new ResizeObserver(() => this.resize()).observe(host);
+    this.observer.observe(host);
     this.resize();
     this.orient();
     let pointer: { id: number; x: number; y: number } | undefined;
@@ -159,6 +162,27 @@ export class CubeView {
       if (e.key === "ArrowUp") this.pitch += 15;
       this.orient();
     });
+  }
+  dispose() {
+    this.disposed = true;
+    this.cancel();
+    this.observer.disconnect();
+    for (const resource of [
+      this.bodyGeometry,
+      this.stickerGeometry,
+      this.ring,
+      this.rim,
+      this.plastic,
+      this.black,
+      this.white,
+      ...this.materials.values(),
+    ])
+      resource.dispose();
+    if (this.renderer instanceof WebGLRenderer) {
+      this.renderer.dispose();
+      this.renderer.forceContextLoss();
+    }
+    this.renderer.domElement.remove();
   }
   private mountRenderer() {
     this.renderer.domElement.className = "cube-scene";

@@ -341,17 +341,18 @@ function LessonPanel() {
   );
 }
 
-export function worktableMarkup() {
+export function worktableMarkup(embedded = false) {
+  const Container = embedded ? "div" : "main";
   return renderToStaticMarkup(
     <>
-      <main className="shell worktable">
+      <Container className="shell worktable">
         <Masthead />
         <div className="work-grid">
           <Playback />
           <Setup />
           <LessonPanel />
         </div>
-      </main>
+      </Container>
       <MoveGuide />
       <dialog id="stage-dialog" aria-labelledby="stage-dialog-title">
         <header>

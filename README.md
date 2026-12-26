@@ -96,6 +96,22 @@ This example assumes the files are hosted at `/demos/cube-atlas/`. The player fo
 </script>
 ```
 
+### Use an embedded module
+
+The build also creates `dist/embed/` for a host that manages its own toolbar.
+Keep `index.js`, `worker.js`, and `third-party.txt` together. Load `style.css` in
+a shadow root with a fresh container. Provide Archivo Variable and Recursive
+Variable on the page and set `data-theme` on the container for an explicit theme.
+
+Call `mount(container, { url, onSearch, onActions })` from the module with a copy
+of the page URL. Replace the query when `onSearch` fires. Render the actions
+from `onActions` with their labels and pressed states, and call `run()` from
+the corresponding click handler. Call `destroy()` on the returned instance
+when leaving the page to release the worker, animation and renderer.
+
+The build solves and verifies both initial examples. The browser starts a
+worker for scrambles, user input and guided solves.
+
 ## Development
 
 ```sh

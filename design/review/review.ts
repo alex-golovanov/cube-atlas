@@ -1,4 +1,4 @@
-import "../../src/app";
+import "../../src/standalone";
 
 // The two alternate studies put setup in a dialog. Worktable keeps it inline.
 const setup = document.getElementById("setup");

@@ -6,19 +6,26 @@ type ScreenDocument = Document & {
 type ScreenRoot = HTMLElement & { webkitRequestFullscreen?: () => void };
 
 export function enableFullscreen(
+  root: ScreenRoot,
   button: HTMLButtonElement,
   notice: HTMLElement,
+  signal: AbortSignal,
+  onChange: (active: boolean) => void,
 ) {
-  const doc: ScreenDocument = document;
-  const root: ScreenRoot = doc.documentElement;
+  const doc: ScreenDocument = root.ownerDocument;
+  const tree = root.getRootNode() as Document | ShadowRoot;
   const label = button.querySelector("span");
-  const native = () => doc.fullscreenElement ?? doc.webkitFullscreenElement;
+  const native = () =>
+    tree.fullscreenElement === root || doc.webkitFullscreenElement === root;
   let fallback = false;
   let pending = false;
+  let expanded = false;
+  let trigger: HTMLElement | null = null;
   let scrollY = 0;
   let exitFailed = false;
   function sync() {
-    const active = Boolean(native() || fallback);
+    if (signal.aborted) return;
+    const active = native() || fallback;
     root.toggleAttribute("data-expanded", active);
     button.setAttribute("aria-pressed", String(active));
     const text = active ? "Exit full screen" : "Full screen";
@@ -29,15 +36,21 @@ export function enableFullscreen(
     notice.textContent = fallback
       ? "Expanded to the available browser area."
       : "Use the browser’s full-screen control to exit.";
+    if (expanded === active) return;
+    expanded = active;
+    onChange(active);
+    // The local masthead is visible only while an embedded view is expanded.
+    const focus = active ? button : trigger;
+    if (focus?.isConnected) focus.focus({ preventScroll: true });
+    if (!active) trigger = null;
   }
   function exitFallback() {
     fallback = false;
     sync();
     window.scrollTo(0, scrollY);
-    button.focus({ preventScroll: true });
   }
-  button.addEventListener("click", async () => {
-    if (pending) return;
+  async function toggle() {
+    if (pending || signal.aborted) return;
     if (fallback) return exitFallback();
     pending = true;
     exitFailed = false;
@@ -46,6 +59,11 @@ export function enableFullscreen(
         if (doc.exitFullscreen) await doc.exitFullscreen();
         else doc.webkitExitFullscreen?.();
       } else {
+        const focused = tree.activeElement ?? doc.activeElement;
+        trigger =
+          focused instanceof HTMLElement && focused !== doc.body
+            ? focused
+            : button;
         scrollY = window.scrollY;
         try {
           if (root.requestFullscreen) await root.requestFullscreen();
@@ -65,21 +83,31 @@ export function enableFullscreen(
       pending = false;
       sync();
     }
-  });
+  }
+  button.addEventListener("click", toggle, { signal });
   for (const event of ["fullscreenchange", "webkitfullscreenchange"])
-    doc.addEventListener(event, sync);
+    doc.addEventListener(event, sync, { signal });
   // Older WebKit can report a rejected prefixed request only through this event.
-  doc.addEventListener("webkitfullscreenerror", () => {
-    if (!native()) fallback = true;
-    sync();
-  });
-  doc.addEventListener("keydown", (event) => {
-    if (
-      fallback &&
-      event.key === "Escape" &&
-      !doc.querySelector("dialog[open]")
-    )
-      exitFallback();
-  });
+  root.addEventListener(
+    "webkitfullscreenerror",
+    () => {
+      if (!native()) fallback = true;
+      sync();
+    },
+    { signal },
+  );
+  doc.addEventListener(
+    "keydown",
+    (event) => {
+      if (
+        fallback &&
+        event.key === "Escape" &&
+        !root.querySelector("dialog[open]")
+      )
+        exitFallback();
+    },
+    { signal },
+  );
   sync();
+  return toggle;
 }

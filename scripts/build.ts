@@ -1,5 +1,6 @@
 import { copyFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { openingCubes } from "./openings";
 import { worktableMarkup } from "./worktable";
 
 const root = new URL("../", import.meta.url);
@@ -18,16 +19,31 @@ const read = (path: string) => Bun.file(new URL(path, root)).text();
 
 export async function build() {
   await mkdir(new URL("dist/fonts/", root), { recursive: true });
+  const markup = worktableMarkup();
   const result = await Bun.build({
-    entrypoints: ["src/app.ts", "src/worker.ts"].map((path) =>
-      fileURLToPath(new URL(path, root)),
+    entrypoints: ["standalone", "embed", "worker"].map((name) =>
+      fileURLToPath(new URL(`src/${name}.ts`, root)),
     ),
-    naming: "[name].[ext]",
-    outdir: output,
+    define: {
+      WORKTABLE_MARKUP: JSON.stringify(worktableMarkup(true)),
+      OPENING_CUBES: JSON.stringify(openingCubes()),
+    },
     target: "browser",
     minify: true,
   });
   if (!result.success) throw new Error(result.logs.map(String).join("\n"));
+  function bundle(name: string) {
+    const file = result.outputs.find((output) =>
+      output.path.endsWith(`/${name}.js`),
+    );
+    if (!file) throw new Error(`Missing ${name} bundle`);
+    return file;
+  }
+  await mkdir(`${output}embed`, { recursive: true });
+  await Bun.write(`${output}app.js`, bundle("standalone"));
+  await Bun.write(`${output}worker.js`, bundle("worker"));
+  await Bun.write(`${output}embed/index.js`, bundle("embed"));
+  await Bun.write(`${output}embed/worker.js`, bundle("worker"));
   for (const asset of [
     "style.css",
     "embed.js",
@@ -38,10 +54,22 @@ export async function build() {
   }
   const themeScript = await read("public/theme.js");
   const tokens = await read("public/theme.css");
+  const styles = [tokens, await read("public/style.css")]
+    .join("\n")
+    .replaceAll(":root", ".cube-atlas")
+    .replace(/^body\s*\{/gm, ".cube-atlas {");
+  await Bun.write(
+    `${output}embed/style.css`,
+    styles +
+      `
+.cube-atlas:not([data-expanded]) { background: transparent; }
+.cube-atlas:not([data-expanded]) .mast { display: none; }
+`,
+  );
   const html = (await read("public/index.html"))
     .replace("/* THEME_BOOTSTRAP */", () => themeScript)
     .replace("/* THEME_TOKENS */", () => tokens)
-    .replace("<!-- WORKTABLE -->", worktableMarkup);
+    .replace("<!-- WORKTABLE -->", () => markup);
   await Bun.write(`${output}index.html`, html);
   const notices = [];
   for (const path of [
@@ -52,6 +80,8 @@ export async function build() {
   ]) {
     notices.push(`${path}\n\n${await read(path)}`);
   }
-  await Bun.write(`${output}third-party.txt`, notices.join("\n\n"));
+  const licenses = notices.join("\n\n");
+  await Bun.write(`${output}embed/third-party.txt`, licenses);
+  await Bun.write(`${output}third-party.txt`, licenses);
 }
 if (import.meta.main) await build();

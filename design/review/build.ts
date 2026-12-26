@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { openingCubes } from "../../scripts/openings";
 import { directions, template } from "./templates";
 
 const path = (p: string) => new URL(p, import.meta.url);
@@ -16,6 +17,7 @@ export async function buildReviews() {
   if (!worker.success) throw new Error(worker.logs.join("\n"));
   const workerSource = await worker.outputs[0].text();
   const app = await Bun.build({
+    define: { OPENING_CUBES: JSON.stringify(openingCubes()) },
     entrypoints: [fileURLToPath(path("./review.ts"))],
     minify: true,
     target: "browser",
